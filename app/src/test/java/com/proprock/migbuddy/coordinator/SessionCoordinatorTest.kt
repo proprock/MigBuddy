@@ -500,4 +500,15 @@ class SessionCoordinatorTest {
         pair11sApart(second)
         assertTrue(tunable.view.value.state is SessionState.Alerting)
     }
+
+    @Test fun configurationChangeRedrawsOnlyAnActiveSessionNotification() {
+        coordinator.refreshNotification()
+        assertTrue(notifications.rendered.isEmpty())
+        val session = monitoring()
+        val before = notifications.rendered.size
+        coordinator.refreshNotification()
+        assertEquals(before + 1, notifications.rendered.size)
+        assertEquals(session, (notifications.rendered.last() as SessionState.Monitoring).session.token)
+        assertTrue(transitions.registered.size == 1 && service.events == listOf("start"))
+    }
 }

@@ -130,6 +130,14 @@ class SessionCoordinator(
      * Call once after process start. Subscriptions left by an earlier process are removed and the
      * interruption is explained; a new session is never started automatically.
      */
+    /** Redraws the active session's notification, e.g. after a language change; the session itself is untouched. */
+    fun refreshNotification() = submit {
+        val current = machine.state
+        if (current != SessionState.Idle) {
+            mutableView.value = view.value.copy(notificationsBlocked = !notifications.render(current))
+        }
+    }
+
     fun reconcile() = submit {
         if (outstanding.isEmpty()) return@submit
         note(DiagnosticEvent.Interrupted(outstanding.size))

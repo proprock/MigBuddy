@@ -8,7 +8,12 @@
     <string name="duplicate_alarm_title">%1$s (%2$d)</string>
     <string name="enable_alert_method">Включите хотя бы один способ оповещения.</string>
     <string name="watch_my_back">Следи за мной</string>
-    <string name="countdown_button">Отслеживание начнётся через %1$d с…</string>
+    <plurals name="countdown_button">
+        <item quantity="one">Отслеживание начнётся через %1$d секунду…</item>
+        <item quantity="few">Отслеживание начнётся через %1$d секунды…</item>
+        <item quantity="many">Отслеживание начнётся через %1$d секунд…</item>
+        <item quantity="other">Отслеживание начнётся через %1$d секунды…</item>
+    </plurals>
     <string name="stop">Стоп</string>
     <string name="status_idle">Неактивно</string>
     <string name="status_countdown">Обратный отсчёт</string>

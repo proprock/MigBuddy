@@ -109,4 +109,17 @@ class ReminderFlowTest {
         stop.actionIntent.send()
         assertNothingLeft()
     }
+
+    /** A locale or theme change recreates the activity; the reminder must keep sounding. */
+    @Test fun reminderSurvivesActivityRecreation() {
+        val token = monitoring()
+        deliver(token, TransitionKind.VEHICLE_EXIT, TransitionKind.WALKING_ENTER)
+        assertReminder()
+        rule.activityRule.scenario.recreate()
+        rule.waitUntilAtLeastOneExists(hasTestTag("status") and hasText("Alerting"), 5_000)
+        assertTrue(coordinator.view.value.state is SessionState.Alerting)
+        assertTrue(alarmPlaying())
+        rule.onNodeWithTag("primary_action").performClick()
+        assertNothingLeft()
+    }
 }

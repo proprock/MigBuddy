@@ -1,6 +1,7 @@
 package com.proprock.migbuddy.diagnostics
 
 import android.content.Context
+import androidx.core.content.edit
 import com.proprock.migbuddy.coordinator.DEFAULT_WINDOW_NANOS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,7 @@ class WindowSetting(context: Context) {
 
     fun set(seconds: Long) {
         require(seconds in 1..MAX_WINDOW_SECONDS)
-        preferences.edit().putLong(KEY, seconds).apply()
+        preferences.edit { putLong(KEY, seconds) }
         mutableSeconds.value = seconds
     }
 

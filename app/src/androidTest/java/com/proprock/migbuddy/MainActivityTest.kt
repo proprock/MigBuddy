@@ -32,7 +32,7 @@ class MainActivityTest {
         val button = hasTestTag("primary_action")
         rule.waitUntilAtLeastOneExists(button and isEnabled(), 5_000)
         rule.onNodeWithTag("primary_action").performClick()
-        rule.waitUntilAtLeastOneExists(button and hasText("Monitoring starts in 4 s…"), 3_000)
+        rule.waitUntilAtLeastOneExists(button and hasText("Monitoring starts in 4 seconds…"), 3_000)
 
         rule.activityRule.scenario.recreate()
 

@@ -83,7 +83,7 @@ class PassengerScreenTest {
         for (remaining in 5 downTo 1) {
             rule.runOnIdle { state.value = idle.copy(session = SessionState.Countdown(active, 5_000_000_000L, remaining)) }
             rule.onNodeWithTag("status").assertTextContains("Countdown")
-            rule.onNodeWithTag("primary_action").assertTextContains("Monitoring starts in $remaining s…")
+            rule.onNodeWithTag("primary_action").assertTextContains("Monitoring starts in $remaining ${if (remaining == 1) "second" else "seconds"}…")
             assertPreferencesLocked()
         }
         rule.onNodeWithTag("primary_action").performClick()

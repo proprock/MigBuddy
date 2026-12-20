@@ -11,7 +11,12 @@
     <string name="diagnostics_window_empty">Podaj liczbę sekund.</string>
     <string name="diagnostics_window_not_number">Podaj pełne sekundy, tylko cyfry.</string>
     <string name="diagnostics_window_not_positive">Okno musi wynosić co najmniej 1 sekundę.</string>
-    <string name="diagnostics_window_too_large">Okno może wynosić najwyżej %1$d s.</string>
+    <plurals name="diagnostics_window_too_large">
+        <item quantity="one">Okno może wynosić najwyżej %1$d sekundę.</item>
+        <item quantity="few">Okno może wynosić najwyżej %1$d sekundy.</item>
+        <item quantity="many">Okno może wynosić najwyżej %1$d sekund.</item>
+        <item quantity="other">Okno może wynosić najwyżej %1$d sekundy.</item>
+    </plurals>
     <string name="diagnostics_storage_error">Nie udało się zapisać dziennika debugowania: %1$s. Nie wpływa to na monitorowanie.</string>
     <string name="diagnostics_copy">Kopiuj logi</string>
     <string name="diagnostics_clear">Wyczyść logi</string>

@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -214,7 +215,7 @@ private fun PrimaryActionPanel(state: PassengerScreenState, onPrimaryAction: () 
             Text(
                 when (val session = state.session) {
                     SessionState.Idle -> stringResource(R.string.watch_my_back)
-                    is SessionState.Countdown -> stringResource(R.string.countdown_button, session.remainingSeconds)
+                    is SessionState.Countdown -> pluralStringResource(R.plurals.countdown_button, session.remainingSeconds, session.remainingSeconds)
                     else -> stringResource(R.string.stop)
                 },
                 style = MaterialTheme.typography.titleMedium,

@@ -36,11 +36,7 @@ Completed; see DONE.md.
 
 ## 5. Make field observations reproducible
 
-- [ ] **WD-021 — Complete localization and appearance checks** (SPEC §2.6, AC 9, 12)
-
-  **Needs** WD-020. Audit all passenger and debug strings, including validation, errors, permission explanations, notification channels and actions, accessibility labels and countdown plurals. Use English default resources with Polish and Russian translations. Follow the system or app locale and system theme without an in-app language picker.
-
-  **Verify** compare resource keys and placeholders. Inspect all screens, status changes, notifications and countdown values 5 to 1 in en, pl and ru plus an unsupported locale. Check large text and screen-reader labels. Change locale and theme mid-session and confirm the same timer, registration or alarm continues.
+Completed; see DONE.md.
 
 ## 6. Validate and calibrate before release
 

@@ -11,7 +11,12 @@
     <string name="diagnostics_window_empty">Введите число секунд.</string>
     <string name="diagnostics_window_not_number">Введите целое число секунд, только цифры.</string>
     <string name="diagnostics_window_not_positive">Окно должно быть не меньше 1 секунды.</string>
-    <string name="diagnostics_window_too_large">Окно может быть не больше %1$d с.</string>
+    <plurals name="diagnostics_window_too_large">
+        <item quantity="one">Окно может быть не больше %1$d секунды.</item>
+        <item quantity="few">Окно может быть не больше %1$d секунд.</item>
+        <item quantity="many">Окно может быть не больше %1$d секунд.</item>
+        <item quantity="other">Окно может быть не больше %1$d секунды.</item>
+    </plurals>
     <string name="diagnostics_storage_error">Не удалось сохранить журнал отладки: %1$s. На отслеживание это не влияет.</string>
     <string name="diagnostics_copy">Копировать логи</string>
     <string name="diagnostics_clear">Очистить логи</string>

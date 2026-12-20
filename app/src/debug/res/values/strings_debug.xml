@@ -11,7 +11,10 @@
     <string name="diagnostics_window_empty">Enter the number of seconds.</string>
     <string name="diagnostics_window_not_number">Enter whole seconds, digits only.</string>
     <string name="diagnostics_window_not_positive">The window must be at least 1 second.</string>
-    <string name="diagnostics_window_too_large">The window can be at most %1$d seconds.</string>
+    <plurals name="diagnostics_window_too_large">
+        <item quantity="one">The window can be at most %1$d second.</item>
+        <item quantity="other">The window can be at most %1$d seconds.</item>
+    </plurals>
     <string name="diagnostics_storage_error">The debug log could not be saved: %1$s. Monitoring is not affected.</string>
     <string name="diagnostics_copy">Copy Logs</string>
     <string name="diagnostics_clear">Clear Logs</string>

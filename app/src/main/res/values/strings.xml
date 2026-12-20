@@ -9,7 +9,10 @@
     <string name="duplicate_alarm_title">%1$s (%2$d)</string>
     <string name="enable_alert_method">Enable at least one alert method.</string>
     <string name="watch_my_back">Watch my back</string>
-    <string name="countdown_button">Monitoring starts in %1$d s…</string>
+    <plurals name="countdown_button">
+        <item quantity="one">Monitoring starts in %1$d second…</item>
+        <item quantity="other">Monitoring starts in %1$d seconds…</item>
+    </plurals>
     <string name="stop">Stop</string>
     <string name="status_idle">Inactive</string>
     <string name="status_countdown">Countdown</string>

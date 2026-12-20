@@ -8,7 +8,12 @@
     <string name="duplicate_alarm_title">%1$s (%2$d)</string>
     <string name="enable_alert_method">Włącz co najmniej jeden rodzaj alarmu.</string>
     <string name="watch_my_back">Czuwaj nade mną</string>
-    <string name="countdown_button">Monitorowanie rozpocznie się za %1$d s…</string>
+    <plurals name="countdown_button">
+        <item quantity="one">Monitorowanie rozpocznie się za %1$d sekundę…</item>
+        <item quantity="few">Monitorowanie rozpocznie się za %1$d sekundy…</item>
+        <item quantity="many">Monitorowanie rozpocznie się za %1$d sekund…</item>
+        <item quantity="other">Monitorowanie rozpocznie się za %1$d sekundy…</item>
+    </plurals>
     <string name="stop">Stop</string>
     <string name="status_idle">Nieaktywne</string>
     <string name="status_countdown">Odliczanie</string>

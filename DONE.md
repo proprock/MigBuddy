@@ -255,3 +255,21 @@
   - **Device tests on the API 29 emulator.** `DiagnosticsActivityTest` (4) covers live updates and copy to the clipboard, clear emptying the screen and file, validation messages and saving while Idle, and a storage failure shown while recording continues. `MainActivityTest.debugBuildOffersDiagnostics` checks the entry point. All 35 instrumentation tests passed.
   - **Manual check.** A session started with the screen off was later opened in Diagnostics. It showed MONITORING, the 10 s window, empty evidence, a locked window editor and the countdown and registration entries recorded while the screen was off. It survived rotation.
   - **Lint:** 0 errors in debug and release.
+
+- [x] **WD-021 — Complete localization and appearance checks** (SPEC §2.6, AC 9, 12)
+
+  **Needs** WD-020. Audit all passenger and debug strings, including validation, errors, permission explanations, notification channels and actions, accessibility labels and countdown plurals. Use English default resources with Polish and Russian translations. Follow the system or app locale and system theme without an in-app language picker.
+
+  **Verify** compare resource keys and placeholders. Inspect all screens, status changes, notifications and countdown values 5 to 1 in en, pl and ru plus an unsupported locale. Check large text and screen-reader labels. Change locale and theme mid-session and confirm the same timer, registration or alarm continues.
+
+  **Evidence:**
+  - **Resource audit.** A script compared keys and placeholders for main and debug resources in en/pl/ru. There are no missing or extra keys and no placeholder mismatches; `app_name` is untranslatable.
+  - **Plurals.** The countdown was the abbreviated “%d s”; it now uses `plurals/countdown_button` (en one/other; pl and ru one/few/many/other), so a screen reader hears “5 seconds”. The debug window-limit message was also converted. Lint reports no PluralsCandidate warning.
+  - **Per-app language.** `generateLocaleConfig` with `resources.properties` (en-US default) adds `localeConfig` (en-US, pl, ru), so the Android 13+ per-app language setting lists the supported languages.
+  - **Notification language.** `MigBuddyApplication.onConfigurationChanged` redraws the active session notification in the new language; the session itself is untouched (`configurationChangeRedrawsOnlyAnActiveSessionNotification`).
+  - **Pixel 10 Pro, app language switched mid-session.** The switch used `cmd locale set-app-locales`, so the phone's system settings were untouched. The order was pl → ru → de (unsupported) → system. Screen, countdown (“za 1 sekundę…”), status, Stop and the notification changed language at once. German fell back to English. The Diagnostics log showed one activation and one registration, and the countdown completed 5.00 s after activation. The app locale was then reset.
+  - **API 29 emulator, appearance.** At font scale 2.0 the passenger screen scrolls, the primary button stays visible and the notification text wraps. Dark mode switched during a session redrew the screen dark and kept the same session (one activation, one registration, countdown 5.00 s). Font scale and night mode were restored.
+  - **Accessibility labels.** The alarm selector exposes “Alarm sound: …”. Status has a polite live region, and the countdown text is spoken in full words.
+  - **Alarm continuity.** `ReminderFlowTest.reminderSurvivesActivityRecreation` checks that alarm playback continues while the activity is recreated, as a locale or theme change does.
+  - **Tests.** 159 unit tests. All 36 instrumentation tests passed on API 29 and on API 32 (the stage-end run). On the Pixel, `ReminderFlowTest`, `MainActivityTest` and `DiagnosticsActivityTest` (10) passed.
+  - **Not checked live.** A system-wide locale change on API 29 did not apply without a full reconfiguration, so the emulator was wiped back to English. System locale behavior is covered by the same resources as the per-app switch.

@@ -2,6 +2,7 @@ package com.proprock.migbuddy
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.SystemClock
 import com.proprock.migbuddy.alerts.AlertController
@@ -45,6 +46,12 @@ class MigBuddyApplication : Application() {
         TransitionReports.sink = { report -> main.post { coordinator.onTransitionReport(report) } }
         // Runs before any receiver or Stop action is delivered to this new process.
         coordinator.reconcile()
+    }
+
+    /** Activities recreate themselves; the ongoing notification is redrawn in the new language. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        coordinator.refreshNotification()
     }
 }
 

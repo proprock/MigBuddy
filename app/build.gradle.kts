@@ -4,6 +4,10 @@ plugins {
 }
 
 android {
+    androidResources {
+        // Lists en, pl and ru for the Android 13+ per-app language setting.
+        generateLocaleConfig = true
+    }
     namespace = "com.proprock.migbuddy"
     compileSdk = 37
 
