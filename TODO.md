@@ -28,15 +28,11 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
 ## 3. Connect the passenger screen
 
-- [ ] **WD-011 — Check prerequisites before starting** (SPEC §§2.5, 3, AC 10)
+- [ ] **WD-029 — Explain an unready default alarm** (SPEC §§2.1, 2.4, AC 1)
 
-  **Needs** WD-002, WD-010. Declare applicable permissions from the version table. Request ACTIVITY_RECOGNITION and notification permission where required in response to activation. Check Play Services availability and whether required notifications can be shown. Explain denial, blocked settings or unavailable services with a recovery action. Return to Idle on failure.
+  Found during WD-011. On a freshly booted Android 10 emulator, the system default alarm was unreadable until media scanning finished. The screen said “The selected alarm is no longer available”, which misdescribes a default that is not ready yet. Distinguish a missing default from a removed selection, or retry the catalog once it becomes available. Activation must stay blocked until a readable sound exists or sound is disabled.
 
-  **Verify** fake each denial, permanent denial, cancelled prompt, unavailable services, duplicate permission result and successful retry. No rejected path starts a countdown or subscription. Test first-run prompts on the supported OS versions where behavior differs.
-
-  **Progress:** implemented, with every case above covered by `PassengerPrerequisitesTest` (13 tests, 81 cumulative) and `PassengerScreenTest`. Real prompts were checked on API 32 and API 37 emulators: denial, permanent denial, settings recovery, grant and countdown. On API 37 also a theme change during the prompt, notifications denied alone, and disabled Play Services with its repair dialog. On the physical Pixel 10 Pro (API 37) the granted path reached the countdown. Lint reports 0 errors; `InvalidFragmentVersionForActivityResult` is suppressed in `MainActivity`, which is not a `FragmentActivity`.
-
-  **Remaining:** check the first-run prompt on API 29, where the system dialog offers “Deny & don’t ask again”. This needs an API 29 system image or device.
+  **Verify** with a fake catalog whose default is temporarily unavailable, and on a freshly booted emulator.
 
 ## 4. Run one session across Android components
 
