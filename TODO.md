@@ -32,12 +32,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-016 — Connect the full reminder flow** (SPEC §§2.2–2.5, AC 3, 4, 7, 8)
-
-  **Needs** WD-014, WD-015. Replace the remaining fake adapters in the app. Connect the match to immediate unregistration, notification replacement and alert delivery. Route both Stop controls through the same teardown. Ensure no queued command can resume playback after cancellation.
-
-  **Verify** drive the real coordinator with a test transition source. Start → countdown → registration → EXIT → WALKING → Alerting → Stop must end in Idle with no output or notification. Repeat in reverse event order, with notification Stop, and with failed unregistration. Confirm detection stops at the match even while the reminder continues.
-
 - [ ] **WD-017 — Reconcile session state after lifecycle changes** (SPEC §§2.2, 2.5–2.6, AC 8–10)
 
   **Needs** WD-016. Keep the owner alive across activity recreation. For ordinary process recreation restore only verifiable live state or safely reset to Idle. Keep only the minimum cleanup information needed to remove orphaned work. Never persist a release movement history. Handle a receiver or Stop action arriving before the UI opens.
