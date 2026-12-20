@@ -28,12 +28,6 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
 ## 3. Connect the passenger screen
 
-- [ ] **WD-008 — Store alarm preferences locally** (SPEC §§2.1, 3, AC 1, 9)
-
-  **Needs** WD-003. Implement a settings repository with sound enabled, vibration enabled and the system default alarm selected on first use. Store the sound reference and both switches together. Distinguish loading, missing settings and read/write errors. Keep movement and live session data out of this store.
-
-  **Verify** test initial values, independent changes, reopening the store, a failed write and a failed read. A failed operation must not claim the choice was saved.
-
 - [ ] **WD-009 — List and validate system alarms** (SPEC §§2.1, 2.4, AC 1, 7, 9)
 
   **Needs** WD-008. Wrap the system alarm catalog. Expose a default entry and available alarm titles with stable references. Resolve saved selections on load and before starting. If the selection disappears, explain the problem and offer the system default or vibration. Never silently enable a disabled method.

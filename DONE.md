@@ -69,3 +69,13 @@
   **Verify** count commands with fakes for duplicate batches, two valid pairs in one batch, Stop during alert startup, repeated Stop, a stale Stop from an old notification and a new session. Confirm one reminder per activation and no automatic restart.
 
   **Evidence:** `SessionAlertTest` (11 tests, 48 cumulative). All 11 assertions failed before the effect implementation, then passed with the full build/test/lint matrix. The core commits Alerting before returning one unregister and one alert command; Stop invalidates the token, cancels local work and silences before remote cleanup. Both choice combinations, duplicate batches, stale notification Stop and new sessions are covered. Actual Android resource ownership remains in WD-012–WD-017.
+
+## Stage 3
+
+- [x] **WD-008 — Store alarm preferences locally** (SPEC §§2.1, 3, AC 1, 9)
+
+  **Needs** WD-003. Implement a settings repository with sound enabled, vibration enabled and the system default alarm selected on first use. Store the sound reference and both switches together. Distinguish loading, missing settings and read/write errors. Keep movement and live session data out of this store.
+
+  **Verify** test initial values, independent changes, reopening the store, a failed write and a failed read. A failed operation must not claim the choice was saved.
+
+  **Evidence:** `AlarmSettingsRepositoryTest` (4 tests, 52 cumulative); four failing tests before implementation, then all passed, including reopening a real temporary DataStore, independent alarm/vibration/reference edits and read/write failure. DataStore Preferences 1.1.7 stores choices atomically; null reference represents system default. Loading is represented by the caller while the suspend operation is unresolved. Full build/test/lint succeeded (0 lint errors, 9 warnings).
