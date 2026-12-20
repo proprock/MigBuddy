@@ -24,11 +24,7 @@ Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
-- [ ] **WD-007 — Make alerting and Stop idempotent** (SPEC §§2.2–2.5, AC 4, 7, 11)
-
-  **Needs** WD-006. Commit Alerting on the first match before dispatching effects. Request unregistration and start the chosen outputs once. Ignore subsequent matches, including the rest of the same batch. Stop must invalidate the session, silence outputs, remove notifications, cancel work and clear evidence. Do not wait for remote cleanup to silence the phone.
-
-  **Verify** count commands with fakes for duplicate batches, two valid pairs in one batch, Stop during alert startup, repeated Stop, a stale Stop from an old notification and a new session. Confirm one reminder per activation and no automatic restart.
+Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.md).
 
 ## 3. Connect the passenger screen
 

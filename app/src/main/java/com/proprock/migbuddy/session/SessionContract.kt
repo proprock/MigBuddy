@@ -53,11 +53,15 @@ sealed interface SessionInput {
 sealed interface SessionCommand {
     data class ScheduleCountdown(val token: SessionToken, val deadlineNanos: Long) : SessionCommand
     data class CancelCountdown(val token: SessionToken) : SessionCommand
+    /** Start an asynchronous registration; always deliver its eventual result. */
     data class Register(val token: SessionToken) : SessionCommand
+    /** Request asynchronous cleanup without blocking local alert/Stop effects. */
     data class Unregister(val token: SessionToken) : SessionCommand
+    /** Execute only while the matching token remains Alerting, including delayed startup. */
     data class StartAlert(val session: ActiveSession) : SessionCommand
     data class StopOutputs(val token: SessionToken) : SessionCommand
     data class RemoveNotifications(val token: SessionToken) : SessionCommand
+    /** Cancel local timers, pending output startup and session service work; preserve registration results. */
     data class CancelSessionWork(val token: SessionToken) : SessionCommand
 }
 

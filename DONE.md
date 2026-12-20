@@ -61,3 +61,11 @@
   **Verify** test EXIT → ENTER → WALKING and the reverse partial pair, a late pre-reset event, repeated same-kind events, an expired pair followed by a valid partner, and a valid pair split across delayed callbacks. Confirm a fresh pair after reset can still alert.
 
   **Evidence:** `SessionEvidenceTest` (11 tests, 37 cumulative). Seven reset assertions failed before implementation, then all passed, including out-of-order batches, ties, late reset, deduplication, delayed callbacks and new matches. Full build/test/lint passed. See [retention policy and platform references](docs/session-core.md); there is no documented inter-callback delivery bound, so retention is session-scoped, with expiry at a reset, match or Stop.
+
+- [x] **WD-007 — Make alerting and Stop idempotent** (SPEC §§2.2–2.5, AC 4, 7, 11)
+
+  **Needs** WD-006. Commit Alerting on the first match before dispatching effects. Request unregistration and start the chosen outputs once. Ignore subsequent matches, including the rest of the same batch. Stop must invalidate the session, silence outputs, remove notifications, cancel work and clear evidence. Do not wait for remote cleanup to silence the phone.
+
+  **Verify** count commands with fakes for duplicate batches, two valid pairs in one batch, Stop during alert startup, repeated Stop, a stale Stop from an old notification and a new session. Confirm one reminder per activation and no automatic restart.
+
+  **Evidence:** `SessionAlertTest` (11 tests, 48 cumulative). All 11 assertions failed before the effect implementation, then passed with the full build/test/lint matrix. The core commits Alerting before returning one unregister and one alert command; Stop invalidates the token, cancels local work and silences before remote cleanup. Both choice combinations, duplicate batches, stale notification Stop and new sessions are covered. Actual Android resource ownership remains in WD-012–WD-017.

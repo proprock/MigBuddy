@@ -68,7 +68,7 @@ class SessionMachine(private val clock: MonotonicClock) {
         if (!pendingRegistrations.remove(input.token)) return SessionUpdate(state)
         val registering = state as? SessionState.Registering
         if (registering?.session?.token != input.token) return SessionUpdate(state)
-        return change(SessionState.Idle, issue = SessionIssue.RegistrationFailed(input.reason))
+        return stop(input.token, SessionIssue.RegistrationFailed(input.reason))
     }
 
     private fun transitions(input: SessionInput.Transitions): SessionUpdate {
@@ -88,14 +88,14 @@ class SessionMachine(private val clock: MonotonicClock) {
                 TransitionKind.VEHICLE_EXIT -> {
                     val partner = closestMatch(evidence.walkingEnterTimes, time, window)
                     if (partner != null) {
-                        return change(SessionState.Alerting(monitoring.session, MatchedTransitions(time, partner)))
+                        return alert(monitoring.session, MatchedTransitions(time, partner))
                     }
                     evidence = evidence.copy(vehicleExitTimes = evidence.vehicleExitTimes + time)
                 }
                 TransitionKind.WALKING_ENTER -> {
                     val partner = closestMatch(evidence.vehicleExitTimes, time, window)
                     if (partner != null) {
-                        return change(SessionState.Alerting(monitoring.session, MatchedTransitions(partner, time)))
+                        return alert(monitoring.session, MatchedTransitions(partner, time))
                     }
                     evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
                 }
@@ -117,15 +117,25 @@ class SessionMachine(private val clock: MonotonicClock) {
         .filter { abs(it - time) <= windowNanos }
         .minWithOrNull(compareBy<Long> { abs(it - time) }.thenBy { it })
 
+    private fun alert(session: ActiveSession, match: MatchedTransitions): SessionUpdate = change(
+        SessionState.Alerting(session, match),
+        listOf(SessionCommand.Unregister(session.token), SessionCommand.StartAlert(session)),
+    )
+
     private fun stop(token: SessionToken?, issue: SessionIssue? = null): SessionUpdate {
         val current = state
         val active = current.activeSession() ?: return SessionUpdate(state)
         if (token != null && active.token != token) return SessionUpdate(state)
-        val commands = when (current) {
+        val cleanup = when (current) {
             is SessionState.Countdown -> listOf(SessionCommand.CancelCountdown(active.token))
             is SessionState.Registering, is SessionState.Monitoring -> listOf(SessionCommand.Unregister(active.token))
             else -> emptyList()
         }
+        val commands = listOf(
+            SessionCommand.StopOutputs(active.token),
+            SessionCommand.RemoveNotifications(active.token),
+            SessionCommand.CancelSessionWork(active.token),
+        ) + cleanup
         return change(SessionState.Idle, commands, issue)
     }
 
