@@ -1,6 +1,6 @@
 # WD-002 — Background transition and alert experiment
 
-Status: real locked-screen callback reached the prearmed service, both outputs were confirmed by the operator, and notification Stop was verified.
+Status: complete on the physical Pixel 10 Pro running Android 17. Real locked-screen callback reached the prearmed service, both outputs were confirmed by the operator, notification Stop was verified, and temporary triggers were removed.
 
 ## Platform requirements (target API 37)
 
@@ -65,3 +65,7 @@ The operator confirmed audible sound and vibration during the locked-screen real
 A separate controlled trial produced audio focus result 1, ringtone playing, and a vibration request at elapsed times 668042816–668042895 ms. `Notification Stop received` was logged at 668047236 ms, followed by service destruction and output release at 668047289 ms (+53 ms), and successful subscription removal at 668047302 ms. The user had separately confirmed the real locked-screen sound and vibration. The controlled trial validates the notification action, not the detector.
 
 Decision: start the user-initiated foreground session service from the visible activation activity, transition its type from `specialUse` to `mediaPlayback` when alert sound is needed, and keep Stop on the ongoing notification. Use an explicit runtime permission flow and verify whether the notification channel can be displayed. Do not mark Monitoring until successful subscription. Keep the three event subscriptions and reject historical callbacks by monotonic cutoff; the device delivered the same buffered walking event on successive registrations. The production implementation must independently test the older supported Android versions and actual tram/bus classification (WD-024/025). Before any public Play distribution, evaluate the declared special-use foreground service with the applicable policy.
+
+## Cleanup and verification
+
+The experiment source and results are reproducible at Git commit `8806d2c`. Removed the debug Activity, receiver, service and debug manifest. Deleted the temporary local experiment log from the Pixel after recording the observations. The standard debug and release APK manifests contain only the baseline launcher and no experiment components or recognition/foreground-service permissions. Reinstalled the baseline debug APK on Pixel and verified successful launcher start. Ran `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug`: successful, unit tests `NO-SOURCE`, lint 0 errors and 8 existing warnings. The ordinary app is back to its WD-001 launcher while subsequent tasks implement the production flow.

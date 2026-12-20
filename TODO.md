@@ -20,15 +20,7 @@ Run the relevant checks from WD-001 and review the diff before closing a ticket.
 
 ## 1. Establish a build and test the platform assumptions
 
-- [ ] **WD-002 — Prove that a background transition can reach an alert** (SPEC §§2.3–2.5, 6, AC 8, 10)
-
-  **Needs** WD-001. Check the linked Android references and current platform rules for the chosen SDKs. Write a version table covering permissions, notification channels, explicit PendingIntent delivery, receiver lifetime, background start limits and sustained playback. If a foreground service is needed, identify its permitted start point, type, permissions and shutdown path.
-
-  Use a small debug experiment on a Play Services phone. Arm from a visible activity, put another app in front, then lock the phone. Check real transition delivery separately from a controlled attempt to start and stop a repeating alert. Label simulated inputs. Remove temporary triggers after the experiment.
-
-  **Verify** record OS version, observed callbacks, playback, Stop and any restrictions in a short technical note. A foreground-only success does not establish background delivery. If Android blocks the proposed path, resolve the lifecycle design before building the dependent adapters. Do not add polling or bypass system policy.
-
-  **Progress:** [platform experiment notes](docs/platform-experiment.md) record Pixel 10 Pro (Android 17 / API 37) results. Controlled foreground-initiated service started playback with the screen off. A real background transition started a service and vibration, but audio focus was denied. A revised user-initiated monitoring service with `specialUse` and `mediaPlayback` phases was installed for a second hardware trial. A fresh locked-screen WALKING ENTER reached the prearmed service; audio focus, ringtone, vibration and in-app Stop succeeded. Notification Stop verification and temporary experiment cleanup remain pending.
+Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
@@ -108,7 +100,7 @@ Run the relevant checks from WD-001 and review the diff before closing a ticket.
 
 - [ ] **WD-013 — Serialize commands outside the activity** (SPEC §§2.2–2.5, AC 2–7, 10)
 
-  **Needs** WD-011, WD-012. Give one application-level coordinator ownership of the state machine, clock, timers and effect dispatch. Connect UI actions, permission results, receiver batches and registration callbacks through one ordered input path. Expose read-only state to the screen. Use fake notification and alarm adapters until WD-016.
+  **Needs** WD-011, WD-012. Give one application-level coordinator ownership of the state machine, clock, timers and effect dispatch. Connect UI actions, permission results, receiver batches and registration callbacks through one ordered input path. Expose read-only state to the screen. Use fake notification and alarm adapters until WD-016. Follow the [WD-002 verified lifecycle](docs/platform-experiment.md): start the user-initiated foreground session while the activation activity is visible and before the countdown can outlive that visibility. Keep it alive until Stop or terminal failure. Use the appropriate foreground-service type for monitoring and switch to media playback for sound.
 
   Route detectable failures through the same owner. Cancel stale work, surface the cause and recovery step, and keep failed cleanup visible without accepting events for a closed session.
 
@@ -116,9 +108,9 @@ Run the relevant checks from WD-001 and review the diff before closing a ticket.
 
 - [ ] **WD-014 — Add monitoring and reminder notifications** (SPEC §§2.4–2.6, AC 7, 8, 10)
 
-  **Needs** WD-013. Post ongoing status only after registration succeeds. Replace it on a match with “You have left public transport. Remember to close your ticket in MigAppka.” Put Stop on both notifications. Route it directly to the coordinator with the originating token. Use resources for channel names, text and actions.
+  **Needs** WD-013. Post a cancellable starting notification when required by the foreground-service lifecycle, and indicate Monitoring only after registration succeeds. Replace it on a match with “You have left public transport. Remember to close your ticket in MigAppka.” Put Stop on both notifications. Route it directly to the coordinator with the originating token. Use resources for channel names, text and actions.
 
-  Avoid duplicate notification sound or vibration when the alarm adapter owns those outputs. Handle blocked posting and removed permissions explicitly. Stop must dismiss all ongoing MigBuddy notifications.
+  Use a sufficiently visible notification channel while keeping its own sound and vibration disabled when the alarm adapter owns those outputs. Handle blocked posting and removed permissions explicitly. Stop must dismiss all ongoing MigBuddy notifications.
 
   **Verify** inspect notification contents and actions for each state. Test Stop with the activity absent, a stale action after reactivation and failed posting. Verify an inactive session never leaves a monitoring notification.
 
