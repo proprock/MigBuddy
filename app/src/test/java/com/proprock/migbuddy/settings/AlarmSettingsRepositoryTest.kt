@@ -73,4 +73,19 @@ class AlarmSettingsRepositoryTest {
             job.cancelAndJoin()
         }
     }
+
+    @Test fun delayIsSavedAndDefaultsToFiveSeconds() = runBlocking {
+        withStore { repository ->
+            assertEquals(5, (repository.load() as SettingsLoadResult.Missing).choices.countdownSeconds)
+            repository.update { it.copy(countdownSeconds = 12) }
+        }
+        withStore { reopened ->
+            assertEquals(SettingsLoadResult.Loaded(AlertChoices(true, true, null, countdownSeconds = 12)), reopened.load())
+        }
+    }
+
+    @Test fun storedDelayOutsideTheRangeFallsBackToTheDefault() = runBlocking {
+        withStore { repository -> repository.update { it.copy(countdownSeconds = 500) } }
+        withStore { reopened -> assertEquals(5, (reopened.load() as SettingsLoadResult.Loaded).choices.countdownSeconds) }
+    }
 }

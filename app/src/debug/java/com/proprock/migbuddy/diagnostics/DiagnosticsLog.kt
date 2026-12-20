@@ -104,7 +104,7 @@ internal fun seconds(nanos: Long): String = String.format(Locale.ROOT, "%.3f s",
 /** Human-readable text for one event; times are elapsed monotonic seconds. */
 fun describe(event: DiagnosticEvent): String = when (event) {
     is DiagnosticEvent.Activated ->
-        "Activated window ${seconds(event.windowNanos)} sound=${event.sound} vibration=${event.vibration}"
+        "Activated countdown ${event.countdownSeconds} s window ${seconds(event.windowNanos)} sound=${event.sound} vibration=${event.vibration}"
     is DiagnosticEvent.StateChanged -> "State ${event.from} -> ${event.to}"
     DiagnosticEvent.CountdownCompleted -> "Countdown completed"
     is DiagnosticEvent.Subscription -> "Subscription ${event.result}" + (event.reason?.let { ": $it" } ?: "")

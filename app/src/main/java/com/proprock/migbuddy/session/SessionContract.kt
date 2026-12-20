@@ -8,8 +8,20 @@ fun interface MonotonicClock {
 @JvmInline
 value class SessionToken(val value: String)
 
-/** A platform-specific alarm reference remains opaque to the session. */
-data class AlertChoices(val sound: Boolean, val vibration: Boolean, val soundReference: String?)
+const val DEFAULT_COUNTDOWN_SECONDS = 5
+const val MIN_COUNTDOWN_SECONDS = 1
+const val MAX_COUNTDOWN_SECONDS = 60
+
+/**
+ * A platform-specific alarm reference remains opaque to the session. [countdownSeconds] is the
+ * delay between activation and monitoring, chosen by the passenger.
+ */
+data class AlertChoices(
+    val sound: Boolean,
+    val vibration: Boolean,
+    val soundReference: String?,
+    val countdownSeconds: Int = DEFAULT_COUNTDOWN_SECONDS,
+)
 
 data class ActiveSession(val token: SessionToken, val choices: AlertChoices, val windowNanos: Long)
 
@@ -68,6 +80,7 @@ sealed interface SessionCommand {
 sealed interface SessionIssue {
     data object NoAlertMethods : SessionIssue
     data object InvalidWindow : SessionIssue
+    data object InvalidCountdown : SessionIssue
     data class RegistrationFailed(val reason: String) : SessionIssue
     data class PlatformFailure(val reason: String) : SessionIssue
     /** A session's process ended without Stop; the user must start again. */

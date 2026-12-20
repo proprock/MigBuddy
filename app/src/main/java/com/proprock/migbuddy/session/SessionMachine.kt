@@ -4,7 +4,6 @@ import java.util.UUID
 import kotlin.math.abs
 
 private const val NANOS_PER_SECOND = 1_000_000_000L
-private const val COUNTDOWN_SECONDS = 5
 
 /** The application coordinator must dispatch inputs serially and execute returned commands in order. */
 class SessionMachine(private val clock: MonotonicClock) {
@@ -31,11 +30,15 @@ class SessionMachine(private val clock: MonotonicClock) {
             return SessionUpdate(state, issue = SessionIssue.NoAlertMethods)
         }
         if (input.windowNanos <= 0) return SessionUpdate(state, issue = SessionIssue.InvalidWindow)
+        val countdown = input.choices.countdownSeconds
+        if (countdown !in MIN_COUNTDOWN_SECONDS..MAX_COUNTDOWN_SECONDS) {
+            return SessionUpdate(state, issue = SessionIssue.InvalidCountdown)
+        }
 
         val session = ActiveSession(SessionToken(UUID.randomUUID().toString()), input.choices, input.windowNanos)
-        val deadline = clock.nowNanos() + COUNTDOWN_SECONDS * NANOS_PER_SECOND
+        val deadline = clock.nowNanos() + countdown * NANOS_PER_SECOND
         return change(
-            SessionState.Countdown(session, deadline, COUNTDOWN_SECONDS),
+            SessionState.Countdown(session, deadline, countdown),
             listOf(SessionCommand.ScheduleCountdown(session.token, deadline)),
         )
     }

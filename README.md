@@ -29,7 +29,7 @@ To install, open and execute instrumentation tests on an authorized Android devi
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-The launcher opens the passenger screen. Watch my back checks Google Play services, the physical activity and notification permissions, and notification settings before the countdown. After the countdown, a foreground service keeps the session running and Activity Recognition transitions are registered. Reminder sound, vibration and notification content are completed in WD-014–WD-016. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
+The launcher opens the passenger screen. The passenger chooses an activation delay of 1–60 seconds (5 by default) with round minus and plus buttons, then the alert methods and alarm sound. Watch my back checks Google Play services, the physical activity and notification permissions, and notification settings before the countdown. After the countdown, a foreground service keeps the session running and Activity Recognition transitions are registered. Reminder sound, vibration and notification content are completed in WD-014–WD-016. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
 
 ### Debug diagnostics
 

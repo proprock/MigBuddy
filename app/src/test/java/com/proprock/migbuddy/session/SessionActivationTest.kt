@@ -169,4 +169,21 @@ class SessionActivationTest {
         assertEquals(initial, result.state)
         assertTrue(result.commands.isEmpty())
     }
+
+    @Test fun countdownUsesTheChosenDelay() {
+        val f = SessionFixture()
+        val choices = f.choices.copy(countdownSeconds = 8)
+        val countdown = f.machine.dispatch(SessionInput.Start(choices, 10 * SECOND)).state as SessionState.Countdown
+        assertEquals(8, countdown.remainingSeconds)
+        assertEquals(f.clock.time + 8 * SECOND, countdown.deadlineNanos)
+    }
+
+    @Test fun delayOutsideTheAllowedRangeIsRejected() {
+        for (seconds in listOf(MIN_COUNTDOWN_SECONDS - 1, MAX_COUNTDOWN_SECONDS + 1)) {
+            val f = SessionFixture()
+            val update = f.machine.dispatch(SessionInput.Start(f.choices.copy(countdownSeconds = seconds), 10 * SECOND))
+            assertEquals(SessionState.Idle, update.state)
+            assertEquals(SessionIssue.InvalidCountdown, update.issue)
+        }
+    }
 }

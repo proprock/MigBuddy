@@ -4,6 +4,7 @@ import com.proprock.migbuddy.alarms.AlarmCatalogResult
 import com.proprock.migbuddy.alarms.AlarmResolution
 import com.proprock.migbuddy.alarms.resolveAlarm
 import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.session.DEFAULT_COUNTDOWN_SECONDS
 import com.proprock.migbuddy.session.SessionState
 
 enum class Recovery { APP_SETTINGS, NOTIFICATION_SETTINGS, PLAY_SERVICES }
@@ -36,6 +37,9 @@ data class PassengerScreenState(
     val cleanupFailed: Boolean = false,
 ) {
     val preferencesEnabled: Boolean get() = choices != null && !busy && session == SessionState.Idle
+
+    /** The activation delay shown in the introduction and the stepper. */
+    val delaySeconds: Int get() = choices?.countdownSeconds ?: DEFAULT_COUNTDOWN_SECONDS
     val alarmResolution: AlarmResolution?
         get() {
             val settings = choices ?: return null

@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name" translatable="false">MigBuddy</string>
-    <string name="introduction">Once activated, MigBuddy waits 5 seconds and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.</string>
+    <plurals name="introduction">
+        <item quantity="one">Once activated, MigBuddy waits %1$d second and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.</item>
+        <item quantity="other">Once activated, MigBuddy waits %1$d seconds and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.</item>
+    </plurals>
     <string name="sound_alarm">Sound alarm</string>
     <string name="alarm_selector_description">Alarm sound: %1$s</string>
     <string name="vibration">Vibration</string>
@@ -48,4 +51,11 @@
     <string name="alert_vibration_failed">MigBuddy could not vibrate. The alarm sound and the reminder notification continue where enabled.</string>
     <string name="alert_failed">MigBuddy could not play sound or vibration. Check the reminder notification.</string>
     <string name="monitoring_interrupted">Monitoring stopped because Android closed MigBuddy. Tap Watch my back to start again.</string>
+    <plurals name="countdown_value">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="countdown_label">Delay before monitoring, seconds</string>
+    <string name="countdown_decrease">Shorter delay</string>
+    <string name="countdown_increase">Longer delay</string>
 </resources>

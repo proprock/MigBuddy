@@ -24,6 +24,10 @@ import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MatchedTransitions
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.session.SessionToken
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -241,5 +245,35 @@ class PassengerScreenTest {
         rule.onNodeWithTag("alarm_selector").assertIsNotEnabled()
         rule.onNodeWithTag("vibration").assertIsNotEnabled()
         rule.onNodeWithTag("primary_action").assertIsEnabled()
+    }
+
+    @Test fun delayStepperUpdatesTextAndCountdown() {
+        var state by mutableStateOf(idle)
+        rule.setContent {
+            MigBuddyTheme {
+                PassengerScreen(state, {}, {}, {}, onPrimaryAction = {},
+                    onCountdownChanged = { delta -> state = state.copy(choices = state.choices!!.copy(countdownSeconds = state.delaySeconds + delta)) })
+            }
+        }
+        rule.onNodeWithTag("countdown_value").assertTextEquals("5")
+        rule.onNodeWithTag("countdown_increase").performClick()
+        rule.onNodeWithTag("countdown_value").assertTextEquals("6").assertContentDescriptionEquals("6 seconds")
+        rule.onNodeWithTag("introduction").assertTextContains("waits 6 seconds", substring = true)
+        state = state.copy(choices = state.choices!!.copy(countdownSeconds = 1))
+        rule.onNodeWithTag("introduction").assertTextContains("waits 1 second and", substring = true)
+        rule.onNodeWithTag("countdown_decrease").assertIsNotEnabled()
+        state = state.copy(choices = state.choices!!.copy(countdownSeconds = 60))
+        rule.onNodeWithTag("countdown_increase").assertIsNotEnabled()
+        val session = ActiveSession(SessionToken("delay"), state.choices!!, 10_000_000_000L)
+        state = state.copy(session = SessionState.Countdown(session, 0, 60))
+        rule.onNodeWithTag("primary_action").assertTextContains("Monitoring starts in 60 seconds…")
+        rule.onNodeWithTag("countdown_decrease").assertIsNotEnabled()
+    }
+
+    @Test fun controlsAreOrderedDelayVibrationSoundSelector() {
+        setScreen(idle)
+        val tops = listOf("countdown_value", "vibration", "sound_alarm", "alarm_selector")
+            .map { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(tops.sorted(), tops)
     }
 }

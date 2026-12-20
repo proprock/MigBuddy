@@ -273,3 +273,21 @@
   - **Alarm continuity.** `ReminderFlowTest.reminderSurvivesActivityRecreation` checks that alarm playback continues while the activity is recreated, as a locale or theme change does.
   - **Tests.** 159 unit tests. All 36 instrumentation tests passed on API 29 and on API 32 (the stage-end run). On the Pixel, `ReminderFlowTest`, `MainActivityTest` and `DiagnosticsActivityTest` (10) passed.
   - **Not checked live.** A system-wide locale change on API 29 did not apply without a full reconfiguration, so the emulator was wiped back to English. System locale behavior is covered by the same resources as the per-app switch.
+
+## Stage 6
+
+- [x] **WD-030 — Choose the activation delay on the passenger screen** (owner request before WD-022; SPEC §§2.1–2.2, AC 1–2)
+
+  Add a MigAppka-style delay selector (large round − and + buttons around a large number) in the alert section. Changing it updates the number in the introduction and the countdown on the button. Order the controls as delay, Vibration, Sound alarm, alarm list.
+
+  **Evidence:**
+  - **Model and storage.** `AlertChoices.countdownSeconds` (1–60 s, default 5) is saved with the other preferences under `countdown_seconds`. An out-of-range stored value falls back to 5.
+  - **Session machine.** It counts down the chosen delay and rejects an out-of-range value with `InvalidCountdown`.
+  - **Controller.** `changeCountdown(±1)` clamps to the range and, like the other preferences, is locked while a session is active.
+  - **Diagnostics.** The activation record now includes the delay.
+  - **Strings.** The introduction and the stepper's spoken value use plurals in en/pl/ru. The minus and plus buttons have spoken labels (“Shorter/Longer delay”), and they are disabled at the bounds.
+  - **Docs.** SPEC §2.1, the detection algorithm and AC 1–2 are updated.
+  - **Unit tests.** Countdown length, invalid delay, persistence with default and fallback, and stepping, bounds and locking; 164 unit tests in total.
+  - **Screen tests.** `PassengerScreenTest.delayStepperUpdatesTextAndCountdown` checks the number, spoken value, introduction (“waits 6 seconds”, “1 second”), bounds and the button countdown (“60 seconds…”). `controlsAreOrderedDelayVibrationSoundSelector` checks the order.
+  - **Device run.** All 38 instrumentation tests passed on the API 32 emulator, the emulator already running.
+  - **Manual check.** Three taps on + set 8 s and the introduction changed. The countdown completed 8.00 s after activation according to the Diagnostics log. Light and dark themes were inspected.

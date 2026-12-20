@@ -34,6 +34,7 @@ class PassengerViewModel(application: Application) : AndroidViewModel(applicatio
     fun load() = run { load() }
     fun changeSound(enabled: Boolean) = run { changeSound(enabled) }
     fun changeVibration(enabled: Boolean) = run { changeVibration(enabled) }
+    fun changeCountdown(delta: Int) = run { changeCountdown(delta) }
     fun selectAlarm(reference: String?) = run { selectAlarm(reference) }
     fun primaryAction() = run { primaryAction() }
     fun permissionRequestLaunched() = controller.permissionRequestLaunched()

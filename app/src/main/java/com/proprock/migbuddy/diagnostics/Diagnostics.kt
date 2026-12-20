@@ -18,7 +18,12 @@ enum class SubscriptionResult { REGISTERED, REGISTRATION_FAILED, REMOVED, REMOVA
 enum class StopSource { SCREEN, NOTIFICATION }
 
 sealed interface DiagnosticEvent {
-    data class Activated(val windowNanos: Long, val sound: Boolean, val vibration: Boolean) : DiagnosticEvent
+    data class Activated(
+        val windowNanos: Long,
+        val sound: Boolean,
+        val vibration: Boolean,
+        val countdownSeconds: Int,
+    ) : DiagnosticEvent
     data class StateChanged(val from: Phase, val to: Phase) : DiagnosticEvent
     data object CountdownCompleted : DiagnosticEvent
     data class Subscription(val result: SubscriptionResult, val reason: String? = null) : DiagnosticEvent

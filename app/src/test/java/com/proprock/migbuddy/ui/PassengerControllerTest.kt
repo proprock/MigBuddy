@@ -6,6 +6,8 @@ import com.proprock.migbuddy.alarms.AlarmOption
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
 import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.session.MAX_COUNTDOWN_SECONDS
+import com.proprock.migbuddy.session.MIN_COUNTDOWN_SECONDS
 import com.proprock.migbuddy.alerts.AlertFailure
 import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.coordinator.ReportedIssue
@@ -175,5 +177,20 @@ class PassengerControllerTest {
         assertEquals(PassengerNotice.ALERT_VIBRATION_FAILED, f.screen.notice)
         failed(AlertMethod.SOUND, AlertMethod.VIBRATION)
         assertEquals(PassengerNotice.ALERT_FAILED, f.screen.notice)
+    }
+
+    @Test fun delayStepsWithinBoundsAndIsLockedDuringASession() = runBlocking {
+        val f = Fixture()
+        f.controller.load()
+        f.controller.changeCountdown(+1)
+        assertEquals(6, f.screen.choices!!.countdownSeconds)
+        repeat(10) { f.controller.changeCountdown(-1) }
+        assertEquals(MIN_COUNTDOWN_SECONDS, f.screen.choices!!.countdownSeconds)
+        repeat(70) { f.controller.changeCountdown(+1) }
+        assertEquals(MAX_COUNTDOWN_SECONDS, f.screen.choices!!.countdownSeconds)
+        f.controller.primaryAction()
+        assertEquals(MAX_COUNTDOWN_SECONDS, f.session.starts.single().countdownSeconds)
+        f.controller.changeCountdown(-1)
+        assertEquals(MAX_COUNTDOWN_SECONDS, f.screen.choices!!.countdownSeconds)
     }
 }

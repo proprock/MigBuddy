@@ -150,7 +150,7 @@ class SessionCoordinator(
         failedCleanup.toList().forEach(transitions::unregister)
         val window = windowNanos()
         if (machine.state == SessionState.Idle && (choices.sound || choices.vibration)) {
-            note(DiagnosticEvent.Activated(window, choices.sound, choices.vibration))
+            note(DiagnosticEvent.Activated(window, choices.sound, choices.vibration, choices.countdownSeconds))
         }
         dispatch(SessionInput.Start(choices, window))
     }

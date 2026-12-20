@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
                     onVibrationChanged = viewModel::changeVibration,
                     onAlarmSelected = viewModel::selectAlarm,
                     onPrimaryAction = viewModel::primaryAction,
+                    onCountdownChanged = viewModel::changeCountdown,
                     onRetry = viewModel::load,
                     onRecover = ::recover,
                     debugEntry = debugEntry(this),

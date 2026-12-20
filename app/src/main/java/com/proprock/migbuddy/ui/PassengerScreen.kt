@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.proprock.migbuddy.DebugEntry
@@ -64,6 +66,8 @@ import com.proprock.migbuddy.R
 import com.proprock.migbuddy.alarms.AlarmCatalogResult
 import com.proprock.migbuddy.alarms.AlarmOption
 import com.proprock.migbuddy.alarms.AlarmResolution
+import com.proprock.migbuddy.session.MAX_COUNTDOWN_SECONDS
+import com.proprock.migbuddy.session.MIN_COUNTDOWN_SECONDS
 import com.proprock.migbuddy.session.SessionState
 
 @Composable
@@ -76,6 +80,7 @@ fun PassengerScreen(
     onRetry: () -> Unit = {},
     onRecover: (Recovery) -> Unit = {},
     debugEntry: DebugEntry? = null,
+    onCountdownChanged: (Int) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
@@ -93,8 +98,15 @@ fun PassengerScreen(
                     textAlign = TextAlign.Center,
                 )
                 HorizontalDivider()
-                Text(stringResource(R.string.introduction), style = MaterialTheme.typography.bodyLarge)
+                val delay = state.delaySeconds
+                Text(
+                    pluralStringResource(R.plurals.introduction, delay, delay),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("introduction"),
+                )
                 StatusCard(state.session)
+                DashedDivider()
+                CountdownStepper(state, onCountdownChanged)
                 DashedDivider()
                 AlertPreferences(state, onSoundChanged, onVibrationChanged, onAlarmSelected)
                 Messages(state, onRetry, onRecover)
@@ -135,10 +147,9 @@ private fun AlertPreferences(
     onAlarmSelected: (String?) -> Unit,
 ) {
     val settings = state.choices
+    AlarmCheckbox("vibration", stringResource(R.string.vibration), settings?.vibration == true, state.preferencesEnabled, onVibrationChanged)
     AlarmCheckbox("sound_alarm", stringResource(R.string.sound_alarm), settings?.sound == true, state.preferencesEnabled, onSoundChanged)
     AlarmSelector(state, onAlarmSelected)
-    DashedDivider()
-    AlarmCheckbox("vibration", stringResource(R.string.vibration), settings?.vibration == true, state.preferencesEnabled, onVibrationChanged)
 }
 
 @Composable
@@ -246,6 +257,67 @@ private fun statusText(session: SessionState): Int = when (session) {
     is SessionState.Registering -> R.string.status_registering
     is SessionState.Monitoring -> R.string.status_monitoring
     is SessionState.Alerting -> R.string.status_alerting
+}
+
+/** MigAppka-style stepper: round minus and plus buttons around a large number of seconds. */
+@Composable
+private fun CountdownStepper(state: PassengerScreenState, onChange: (Int) -> Unit) {
+    val seconds = state.delaySeconds
+    val enabled = state.preferencesEnabled
+    val spoken = pluralStringResource(R.plurals.countdown_value, seconds, seconds)
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.countdown_label),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            RoundStepButton(
+                plus = false,
+                enabled = enabled && seconds > MIN_COUNTDOWN_SECONDS,
+                description = stringResource(R.string.countdown_decrease),
+                tag = "countdown_decrease",
+            ) { onChange(-1) }
+            Text(
+                seconds.toString(),
+                modifier = Modifier.widthIn(min = 72.dp).testTag("countdown_value")
+                    .semantics { contentDescription = spoken; liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                color = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            RoundStepButton(
+                plus = true,
+                enabled = enabled && seconds < MAX_COUNTDOWN_SECONDS,
+                description = stringResource(R.string.countdown_increase),
+                tag = "countdown_increase",
+            ) { onChange(+1) }
+        }
+    }
+}
+
+@Composable
+private fun RoundStepButton(plus: Boolean, enabled: Boolean, description: String, tag: String, onClick: () -> Unit) {
+    val color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        border = BorderStroke(2.dp, color),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(56.dp).testTag(tag).semantics { contentDescription = description },
+    ) {
+        Canvas(Modifier.size(20.dp)) {
+            val stroke = 3.dp.toPx()
+            drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), stroke, StrokeCap.Round)
+            if (plus) drawLine(color, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), stroke, StrokeCap.Round)
+        }
+    }
 }
 
 @Composable

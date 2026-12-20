@@ -12,6 +12,8 @@ import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.coordinator.SessionPort
 import com.proprock.migbuddy.coordinator.SessionView
 import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.session.MAX_COUNTDOWN_SECONDS
+import com.proprock.migbuddy.session.MIN_COUNTDOWN_SECONDS
 import com.proprock.migbuddy.session.SessionIssue
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.settings.AlarmSettingsRepository
@@ -54,7 +56,7 @@ class PassengerController(
         is SessionIssue.PlatformFailure -> PassengerNotice.SESSION_FAILED
         SessionIssue.MonitoringInterrupted -> PassengerNotice.MONITORING_INTERRUPTED
         // The screen prevents these inputs; nothing to explain.
-        SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow -> null
+        SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow, SessionIssue.InvalidCountdown -> null
     }
 
     private fun alertNotice(failed: Set<AlertMethod>): PassengerNotice? = when (failed) {
@@ -98,6 +100,11 @@ class PassengerController(
 
     suspend fun changeSound(enabled: Boolean) = save { it.copy(sound = enabled) }
     suspend fun changeVibration(enabled: Boolean) = save { it.copy(vibration = enabled) }
+
+    /** Steps the activation delay by [delta] seconds, staying within the allowed range. */
+    suspend fun changeCountdown(delta: Int) = save {
+        it.copy(countdownSeconds = (it.countdownSeconds + delta).coerceIn(MIN_COUNTDOWN_SECONDS, MAX_COUNTDOWN_SECONDS))
+    }
 
     suspend fun selectAlarm(reference: String?) {
         val screen = screen()

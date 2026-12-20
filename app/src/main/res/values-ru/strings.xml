@@ -1,5 +1,10 @@
 <resources>
-    <string name="introduction">После активации MigBuddy ждёт 5 секунд и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</string>
+    <plurals name="introduction">
+        <item quantity="one">После активации MigBuddy ждёт %1$d секунду и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</item>
+        <item quantity="few">После активации MigBuddy ждёт %1$d секунды и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</item>
+        <item quantity="many">После активации MigBuddy ждёт %1$d секунд и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</item>
+        <item quantity="other">После активации MigBuddy ждёт %1$d секунды и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</item>
+    </plurals>
     <string name="sound_alarm">Звуковой сигнал</string>
     <string name="alarm_selector_description">Звук сигнала: %1$s</string>
     <string name="vibration">Вибрация</string>
@@ -49,4 +54,13 @@
     <string name="alert_vibration_failed">MigBuddy не удалось включить вибрацию. Звуковой сигнал и уведомление-напоминание работают, если включены.</string>
     <string name="alert_failed">MigBuddy не удалось воспроизвести ни звук, ни вибрацию. Проверьте уведомление-напоминание.</string>
     <string name="monitoring_interrupted">Отслеживание прервано: Android закрыл MigBuddy. Нажмите «Следи за мной», чтобы начать снова.</string>
+    <plurals name="countdown_value">
+        <item quantity="one">%1$d секунда</item>
+        <item quantity="few">%1$d секунды</item>
+        <item quantity="many">%1$d секунд</item>
+        <item quantity="other">%1$d секунды</item>
+    </plurals>
+    <string name="countdown_label">Задержка перед отслеживанием, секунды</string>
+    <string name="countdown_decrease">Уменьшить задержку</string>
+    <string name="countdown_increase">Увеличить задержку</string>
 </resources>

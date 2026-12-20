@@ -15,14 +15,16 @@ MigBuddy shall remind the passenger to close their ticket when it detects that a
 The application shall have a simple, single-screen interface containing:
 
 - Application title: **MigBuddy**.
-- Introductory text: “Once activated, MigBuddy waits 5 seconds and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.”
+- Introductory text: “Once activated, MigBuddy waits N seconds and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.” N is the chosen activation delay.
+- An activation delay selector in the MigAppka style: large round minus and plus buttons around a large number of seconds. The delay is 1 to 60 seconds, 5 by default, in steps of 1 second.
+- **Vibration** checkbox, enabled by default.
 - **Sound alarm** checkbox, enabled by default.
 - A drop-down list of available system alarm sounds, with the system default alarm sound preselected. Disable the selector when Sound alarm is unchecked.
-- **Vibration** checkbox, enabled by default.
+- The alert controls appear in this order: activation delay, Vibration, Sound alarm, alarm sound list.
 - A primary action button labeled **Watch my back** in the idle state.
 - A compact status indicator describing the current monitoring state.
 
-The alarm preferences and selected sound shall be retained between application launches. At least one alert method must be enabled before monitoring can be activated.
+The alarm preferences, selected sound and activation delay shall be retained between application launches and cannot be changed during an active session. At least one alert method must be enabled before monitoring can be activated.
 
 ### 2.2 User interaction and application states
 
@@ -48,7 +50,7 @@ Also subscribe to `IN_VEHICLE` + `ACTIVITY_TRANSITION_ENTER` to reset a pending 
 
 Detection algorithm:
 
-1. Start a new session when the user presses Watch my back. Wait 5 seconds before accepting detection events.
+1. Start a new session when the user presses Watch my back. Wait the chosen activation delay (5 seconds by default) before accepting detection events.
 2. Clear any pending event flags from previous sessions. Ignore transitions whose event timestamps precede activation of monitoring.
 3. While monitoring, record each of the two required transitions independently, in either order. The vehicle EXIT event itself is sufficient evidence of a preceding vehicle activity; an earlier vehicle ENTER event is not mandatory.
 4. Trigger an alert only when both required transitions have been received and the difference between their event timestamps falls within a configurable correlation window. Use 10 seconds as an initial experimental setting, not a finalized requirement. Determine the production value empirically from real tram and bus journeys, balancing missed detections against false alarms. Do not rely solely on callback arrival times, because transitions may be delivered together or with a delay.
@@ -116,8 +118,8 @@ Calibration shall include real boarding and alighting, intermediate stops, walki
 
 ## 4. Acceptance criteria
 
-1. On first launch, both alert methods are enabled, and a system alarm sound is selected by default.
-2. Watch my back begins a visible five-second countdown. Pressing the button during the countdown cancels it without starting detection.
+1. On first launch, both alert methods are enabled, a system alarm sound is selected by default, and the activation delay is 5 seconds.
+2. Watch my back begins a visible countdown of the chosen activation delay (five seconds by default). Pressing the button during the countdown cancels it without starting detection.
 3. After the countdown, the button reads Stop and monitoring becomes active only after successful registration.
 4. Either event order (`IN_VEHICLE EXIT` followed by `WALKING ENTER`, or the reverse) triggers one reminder if the events satisfy the correlation window.
 5. Walking alone, vehicle exit alone, standing still, or a stale event from an earlier session does not trigger a reminder.
