@@ -79,3 +79,11 @@
   **Verify** test initial values, independent changes, reopening the store, a failed write and a failed read. A failed operation must not claim the choice was saved.
 
   **Evidence:** `AlarmSettingsRepositoryTest` (4 tests, 52 cumulative); four failing tests before implementation, then all passed, including reopening a real temporary DataStore, independent alarm/vibration/reference edits and read/write failure. DataStore Preferences 1.1.7 stores choices atomically; null reference represents system default. Loading is represented by the caller while the suspend operation is unresolved. Full build/test/lint succeeded (0 lint errors, 9 warnings).
+
+- [x] **WD-009 — List and validate system alarms** (SPEC §§2.1, 2.4, AC 1, 7, 9)
+
+  **Needs** WD-008. Wrap the system alarm catalog. Expose a default entry and available alarm titles with stable references. Resolve saved selections on load and before starting. If the selection disappears, explain the problem and offer the system default or vibration. Never silently enable a disabled method.
+
+  **Verify** use a fake catalog with duplicate titles, a removed alarm and no usable sounds. Check on a phone that the selected entry survives relaunch and matches the system alarm list.
+
+  **Evidence:** `AlarmResolutionTest` (7 tests, 59 cumulative), six expected failing assertions before implementation then all green. `AndroidAlarmCatalogTest` passed on physical Pixel 10 Pro, Android 17: real system URI/title matched, selected reference saved and recovered from a reopened temporary DataStore, and catalog resolution succeeded. User alarm settings were not changed. Full build/test/lint succeeded (0 lint errors, 9 warnings).

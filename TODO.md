@@ -28,12 +28,6 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
 ## 3. Connect the passenger screen
 
-- [ ] **WD-009 — List and validate system alarms** (SPEC §§2.1, 2.4, AC 1, 7, 9)
-
-  **Needs** WD-008. Wrap the system alarm catalog. Expose a default entry and available alarm titles with stable references. Resolve saved selections on load and before starting. If the selection disappears, explain the problem and offer the system default or vibration. Never silently enable a disabled method.
-
-  **Verify** use a fake catalog with duplicate titles, a removed alarm and no usable sounds. Check on a phone that the selected entry survives relaunch and matches the system alarm list.
-
 - [ ] **WD-010 — Render the single main screen** (SPEC §§2.1–2.2, 2.6, AC 1–3, 9)
 
   **Needs** WD-004, WD-009. Use default English resources for the title MigBuddy, the exact introductory sentence from §2.1, Sound alarm, the alarm dropdown, Vibration, a compact status and one primary button. Bind a preview or fake state holder first. Follow system light and dark themes.
