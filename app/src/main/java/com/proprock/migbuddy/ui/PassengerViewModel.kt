@@ -3,8 +3,8 @@ package com.proprock.migbuddy.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.proprock.migbuddy.MigBuddyApplication
 import com.proprock.migbuddy.alarms.AndroidAlarmCatalog
-import com.proprock.migbuddy.prerequisites.AndroidPrerequisiteChecker
 import com.proprock.migbuddy.prerequisites.PermissionResponse
 import com.proprock.migbuddy.sessionCoordinator
 import com.proprock.migbuddy.settings.alarmSettingsRepository
@@ -20,7 +20,7 @@ class PassengerViewModel(application: Application) : AndroidViewModel(applicatio
     private val controller = PassengerController(
         repository = alarmSettingsRepository(application),
         catalog = AndroidAlarmCatalog(application),
-        prerequisites = AndroidPrerequisiteChecker(application),
+        prerequisites = (application as MigBuddyApplication).prerequisiteChecker,
         session = session,
     )
     val state: StateFlow<PassengerScreenState> = combine(controller.localState, session.view) { _, view -> controller.screen(view) }

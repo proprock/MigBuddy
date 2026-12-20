@@ -3,6 +3,7 @@ package com.proprock.migbuddy.transitions
 import android.Manifest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.proprock.migbuddy.session.SessionToken
+import com.proprock.migbuddy.testing.assumeLiveServices
 import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -28,6 +29,7 @@ class GmsTransitionRegistrationTest {
     }
 
     @Test fun registersAndRemovesTheSessionSubscription() {
+        assumeLiveServices()
         val token = SessionToken(UUID.randomUUID().toString())
         val registrar = TransitionRegistrar(GmsTransitionClient(context), { transitionTarget(context, it) }, reports::add)
         instrumentation.runOnMainSync { registrar.register(token) }

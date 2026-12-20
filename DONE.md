@@ -291,3 +291,19 @@
   - **Screen tests.** `PassengerScreenTest.delayStepperUpdatesTextAndCountdown` checks the number, spoken value, introduction (“waits 6 seconds”, “1 second”), bounds and the button countdown (“60 seconds…”). `controlsAreOrderedDelayVibrationSoundSelector` checks the order.
   - **Device run.** All 38 instrumentation tests passed on the API 32 emulator, the emulator already running.
   - **Manual check.** Three taps on + set 8 s and the introduction changed. The countdown completed 8.00 s after activation according to the Diagnostics log. Light and dark themes were inspected.
+
+- [x] **WD-022 — Run the automated acceptance scenarios** (SPEC §4, AC 1–12)
+
+  **Needs** WD-021. Add any missing integration and device UI tests across the real screen, coordinator and adapters with fake external inputs. Cover first launch, relaunch, countdown cancellation, permission and registration errors, both event orders, no-match cases, resets, duplicate delivery, Stop from both surfaces and debug controls. Keep the default suite independent of live services.
+
+  **Verify** run WD-001 build, unit, lint and connected checks. Record test names against AC numbers and identify cases still requiring real hardware. A passing injected flow cannot prove classification accuracy or locked-screen delivery.
+
+  **Evidence:**
+  - **Device suite without live services.** `MigBuddyApplication` exposes two overridable live-service boundaries: the Activity Recognition client and the prerequisite checker. `MigBuddyTestRunner` starts `TestMigBuddyApplication` with `FakePlayServices`, a scripted client that answers asynchronously and can fail on request. The real permission and notification checks are kept, and Play services availability is reported as available.
+  - **Live test opt-in.** `GmsTransitionRegistrationTest.registersAndRemovesTheSessionSubscription` runs only with `liveServices=true`.
+  - **Device settings protected.** `SessionTestRule` grants permissions, resets the fake, uses the default 5 s delay and restores the device's saved choices afterwards.
+  - **New `AcceptanceTest` scenarios:** cancelled countdown registers nothing; registration failure is explained and inactive; lone, distant and reset-separated evidence keeps monitoring silently; duplicate and second matching batches give one reminder and one unregistration; stale-session events are ignored; preferences survive closing and relaunching the screen. Device `ReminderFlowTest` already covers both event orders, screen and notification Stop, and an alert surviving recreation. Debug controls are covered by `DiagnosticsActivityTest`.
+  - **AC mapping.** `docs/acceptance-tests.md` lists the test names for AC 1–13, the commands, and the cases that need real hardware or field trials: AC 8, AC 11 journeys, AC 13 calibration and real recognition.
+  - **Matrix runs.** Clean assembleDebug and assembleRelease passed. 164 unit tests passed. Lint debug and release had 0 errors. The default device suite passed 45/45 on the API 29 and API 32 emulators, with the live test skipped. The live Play services test passed on API 29.
+  - **Pixel 10 Pro.** `AcceptanceTest`, `ReminderFlowTest` and `MainActivityTest` (12) passed through `am instrument`. Afterwards the saved preferences were sound on, vibration on, the user's alarm and a 5 s delay; no service remained.
+  - **Scenario fix.** The first run of the reset scenario failed because the scenario itself contained a valid 8 s pair. The timing was corrected, and the scenario now fails without the reset.

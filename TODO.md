@@ -40,12 +40,6 @@ Completed; see DONE.md.
 
 ## 6. Validate and calibrate before release
 
-- [ ] **WD-022 — Run the automated acceptance scenarios** (SPEC §4, AC 1–12)
-
-  **Needs** WD-021. Add any missing integration and device UI tests across the real screen, coordinator and adapters with fake external inputs. Cover first launch, relaunch, countdown cancellation, permission and registration errors, both event orders, no-match cases, resets, duplicate delivery, Stop from both surfaces and debug controls. Keep the default suite independent of live services.
-
-  **Verify** run WD-001 build, unit, lint and connected checks. Record test names against AC numbers and identify cases still requiring real hardware. A passing injected flow cannot prove classification accuracy or locked-screen delivery.
-
 - [ ] **WD-023 — Prepare a field test sheet and acceptance targets** (SPEC §§2.3, 2.7, AC 8, 11–13)
 
   **Needs** WD-022. Create an English calibration report template. Before trials agree with the owner on journey coverage and acceptable missed reminders, false alarms and delay. Record build, Android version, transport mode, screen state, window, observed boarding, exit and first walking times relative to session start, expected outcome and actual reminder time or absence.

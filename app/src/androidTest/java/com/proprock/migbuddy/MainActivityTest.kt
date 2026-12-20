@@ -12,14 +12,17 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.proprock.migbuddy.prerequisites.RequiredPermission
 import com.proprock.migbuddy.prerequisites.manifestName
+import com.proprock.migbuddy.testing.SessionTestRule
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 
 /** Uses the real view model. Starting and cancelling never changes saved preferences. */
 @OptIn(ExperimentalTestApi::class)
 class MainActivityTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(SessionTestRule()).around(rule)
 
     @Before fun grantPermissions() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -42,8 +45,7 @@ class MainActivityTest {
         rule.onNodeWithTag("status").assertTextContains("Inactive")
     }
 
-    /** Uses the real Play services registration; the app's alert outputs are placeholders until WD-016. */
-    @Test fun countdownRegistersMonitoringAndStopReturnsToIdle() {
+        @Test fun countdownRegistersMonitoringAndStopReturnsToIdle() {
         val button = hasTestTag("primary_action")
         val status = hasTestTag("status")
         rule.waitUntilAtLeastOneExists(button and isEnabled(), 5_000)

@@ -17,7 +17,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Replaces Play services with a scripted client; see androidTest testing/TestRunner.kt.
+        testInstrumentationRunner = "com.proprock.migbuddy.testing.MigBuddyTestRunner"
     }
 
     buildFeatures {

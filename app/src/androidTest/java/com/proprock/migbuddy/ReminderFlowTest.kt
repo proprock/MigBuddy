@@ -22,17 +22,20 @@ import com.proprock.migbuddy.transitions.TransitionReport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.After
+import com.proprock.migbuddy.testing.SessionTestRule
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 
 /**
- * Real screen, coordinator, Play services registration, notification and alert outputs; only the
+ * Real screen, coordinator, notification and alert outputs with scripted Play services; only the
  * transition batch is injected, because recognition cannot be driven on a test device.
  */
 @OptIn(ExperimentalTestApi::class)
 class ReminderFlowTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(SessionTestRule()).around(rule)
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val coordinator get() = context.sessionCoordinator
