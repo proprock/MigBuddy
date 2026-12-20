@@ -2,7 +2,44 @@ package com.proprock.migbuddy.diagnostics
 
 import android.content.Context
 import android.util.Log
+import java.io.File
+import java.util.concurrent.Executors
 
-/** Debug builds write each record to Logcat; WD-019 adds a bounded local log. */
-@Suppress("UNUSED_PARAMETER")
-fun buildDiagnostics(context: Context): DiagnosticsRecorder = DiagnosticsRecorder { Log.d("MigBuddyDiagnostics", it.toString()) }
+/** Private app storage; never shared or uploaded. */
+class FileLogStorage(private val file: File) : LogStorage {
+    override fun read(): List<String> = if (file.exists()) file.readLines() else emptyList()
+
+    override fun append(line: String) {
+        file.parentFile?.mkdirs()
+        file.appendText(line + "\n")
+    }
+
+    override fun replace(lines: List<String>) {
+        file.parentFile?.mkdirs()
+        val next = File(file.parentFile, file.name + ".tmp")
+        next.writeText(lines.joinToString("") { it + "\n" })
+        if (!next.renameTo(file)) throw java.io.IOException("Could not replace ${file.name}")
+    }
+}
+
+/** Created once per process by the application; the Diagnostics screen reads the same log. */
+object DebugDiagnostics {
+    @Volatile var log: DiagnosticsLog? = null
+        private set
+
+    fun create(context: Context): DiagnosticsLog = log ?: synchronized(this) {
+        log ?: DiagnosticsLog(
+            FileLogStorage(File(context.filesDir, "diagnostics/log.txt")),
+            io = Executors.newSingleThreadExecutor { Thread(it, "MigBuddyDiagnostics") },
+        ).also { log = it }
+    }
+}
+
+/** Debug builds keep a bounded local log and mirror records to Logcat. */
+fun buildDiagnostics(context: Context): DiagnosticsRecorder {
+    val log = DebugDiagnostics.create(context)
+    return DiagnosticsRecorder { record ->
+        log.record(record)
+        Log.d("MigBuddyDiagnostics", describe(record.event))
+    }
+}

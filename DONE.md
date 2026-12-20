@@ -220,3 +220,21 @@
   The model allows only these fields: no tokens, alarm references, coordinates or raw payloads. The debug source set writes records to Logcat (`MigBuddyDiagnostics`; WD-019 adds the bounded log). The release source set uses `DiagnosticsRecorder.None`, and the release APK contains no diagnostics tag.
 
   Tests: `SessionDecisionTest` (4) and 5 new coordinator tests. The WD-005 example (+2 s and +12 s received at +40 s) records delays of 38 s and 28 s and a pair difference of 10 s. Rejection reasons, lifecycle order, resets, failures and interruption are covered (147 unit tests). Lint has no errors in debug and release. All 29 instrumentation tests passed on the API 29 emulator. There, a real session logged activation → countdown → REGISTERED → MONITORING → Stop(SCREEN) → REMOVED. No Pixel check was needed because nothing changed in hardware behavior.
+
+- [x] **WD-019 — Retain a bounded local debug log** (SPEC §2.7, AC 12, 13)
+
+  **Needs** WD-018. Store entries in private debug storage independent of the screen. Document a fixed retention limit and evict oldest records first. Preserve chronological recording order and original event times for delayed batches. Support observing, copying a snapshot and clearing persisted and in-memory records. Never upload logs.
+
+  **Verify** exceed the limit, reopen storage after recreation, append while no screen is attached and clear while records arrive. Confirm old records stay removed after reopening. Simulate storage failure and check that monitoring still works and the diagnostics error is visible.
+
+  **Evidence:**
+  - **Where it lives.** `DiagnosticsLog` (debug source set only) is created by the application with `FileLogStorage` at `files/diagnostics/log.txt`. It does not depend on any screen. It exposes `entries` and `storageError` as flows, plus `snapshot()` for explicit copy and `clear()`.
+  - **Retention.** The limit is fixed at 2,000 entries (documented in the README), with the oldest evicted first. The file is compacted when it reaches twice the limit.
+  - **Ordering.** Entries keep recording order. A delayed batch keeps its original event time in its text, and transition text shows delay and pair difference separately.
+  - **Disk work.** It runs in order on one background thread, so a clear always lands after earlier appends. Clear empties memory at once.
+  - **Storage failures.** A failure is caught, kept in memory and reported in `storageError`; the next success clears it. Recording never throws into the session.
+  - **Never uploaded.**
+  - **Unit tests.** `DiagnosticsLogTest` (8, in `testDebug`) covers exceeding the limit, reopening in order, clear persisting after reopen, records arriving around a clear with deferred disk work, write and read failures, malformed lines and the transition text. In total there are 155 unit tests.
+  - **Device tests.** `FileLogStorageTest` checks append, replace and read on the device. All 30 instrumentation tests passed on the API 29 emulator. There, a session started and then left behind Home with the screen off for 10 s was logged through MONITORING. After force-stop and reopening, the earlier entries were still in the file, followed by the interruption cleanup.
+  - **Release builds** still use the no-op recorder.
+  - **Not yet visible.** The storage error has no screen until WD-020, where it is checked on a device.

@@ -31,6 +31,10 @@ To install, open and execute instrumentation tests on an authorized Android devi
 
 The launcher opens the passenger screen. Watch my back checks Google Play services, the physical activity and notification permissions, and notification settings before the countdown. After the countdown, a foreground service keeps the session running and Activity Recognition transitions are registered. Reminder sound, vibration and notification content are completed in WD-014–WD-016. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
 
+### Debug diagnostics
+
+Debug builds record each session decision (see `diagnostics/Diagnostics.kt`) into a bounded log at `files/diagnostics/log.txt` in the app's private storage, and mirror it to Logcat under `MigBuddyDiagnostics`. The log keeps the newest 2,000 entries in recording order and evicts the oldest first. Times are elapsed monotonic seconds since boot, so times from before and after a reboot cannot be compared. The log is never uploaded. Release builds record nothing.
+
 ### Device test plan
 
 Choose the cheapest device that can fail for the change:

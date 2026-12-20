@@ -36,12 +36,6 @@ Completed; see DONE.md.
 
 ## 5. Make field observations reproducible
 
-- [ ] **WD-019 — Retain a bounded local debug log** (SPEC §2.7, AC 12, 13)
-
-  **Needs** WD-018. Store entries in private debug storage independent of the screen. Document a fixed retention limit and evict oldest records first. Preserve chronological recording order and original event times for delayed batches. Support observing, copying a snapshot and clearing persisted and in-memory records. Never upload logs.
-
-  **Verify** exceed the limit, reopen storage after recreation, append while no screen is attached and clear while records arrive. Confirm old records stay removed after reopening. Simulate storage failure and check that monitoring still works and the diagnostics error is visible.
-
 - [ ] **WD-020 — Add the debug Diagnostics screen** (SPEC §2.7, AC 12, 13)
 
   **Needs** WD-019. Add a debug-only entry on the main screen. Show current state, pending evidence, active window and a live scrollable log. Provide Copy Logs and Clear Logs. Copy only on explicit action. Clearing the log must leave detection evidence intact.
