@@ -29,7 +29,8 @@ class PassengerControllerTest {
 
     private class Catalog : AlarmCatalog {
         var result: AlarmCatalogResult = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null), AlarmOption("alarm:a", "Chime")))
-        override suspend fun load() = result
+        var loads = 0
+        override suspend fun load() = result.also { loads++ }
     }
 
     private class Fixture {
@@ -148,5 +149,30 @@ class PassengerControllerTest {
         }
         assertEquals(1, pauses)
         assertEquals(5, (f.screen.session as SessionState.Countdown).remainingSeconds)
+    }
+
+    @Test fun defaultAlarmBecomingReadableIsFoundOnRefresh() = runBlocking {
+        val f = Fixture()
+        f.catalog.result = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null, available = false), AlarmOption("alarm:a", "Chime")))
+        f.controller.load()
+        assertFalse(f.screen.canActivate)
+        f.catalog.result = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null), AlarmOption("alarm:a", "Chime")))
+        f.controller.refreshCatalog()
+        assertTrue(f.screen.canActivate)
+        assertEquals(null, f.screen.choices?.soundReference)
+    }
+
+    @Test fun refreshSkipsUsableAlarmAndActiveSession() = runBlocking {
+        val f = Fixture()
+        f.controller.load()
+        val loads = f.catalog.loads
+        f.controller.refreshCatalog()
+        assertEquals(loads, f.catalog.loads)
+        f.controller.primaryAction()
+        f.catalog.result = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null, available = false)))
+        val countdownLoads = f.catalog.loads
+        f.controller.refreshCatalog()
+        assertEquals(countdownLoads, f.catalog.loads)
+        assertTrue(f.screen.session is SessionState.Countdown)
     }
 }

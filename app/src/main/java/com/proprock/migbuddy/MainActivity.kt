@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refreshPrerequisites()
+        viewModel.refreshOnReturn()
     }
 
     /** Android reports an interrupted prompt as an empty result. */
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             Recovery.PLAY_SERVICES -> {
                 val availability = GoogleApiAvailability.getInstance()
                 val code = availability.isGooglePlayServicesAvailable(this)
-                if (code == ConnectionResult.SUCCESS) viewModel.refreshPrerequisites()
+                if (code == ConnectionResult.SUCCESS) viewModel.refreshOnReturn()
                 else availability.getErrorDialog(this, code, PLAY_SERVICES_REQUEST)?.show()
             }
         }

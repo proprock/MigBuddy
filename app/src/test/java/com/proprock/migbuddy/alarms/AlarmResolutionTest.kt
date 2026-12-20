@@ -20,12 +20,12 @@ class AlarmResolutionTest {
 
     @Test fun removedSelectionRequiresExplicitChoiceEvenWhenVibrationEnabled() {
         val choices = AlertChoices(true, true, "content://alarms/removed")
-        assertEquals(AlarmResolution.MissingSelection(choices.soundReference), resolveAlarm(choices, catalog))
+        assertEquals(AlarmResolution.MissingSelection("content://alarms/removed"), resolveAlarm(choices, catalog))
     }
 
-    @Test fun unavailableDefaultRequiresExplicitChoice() {
+    @Test fun unreadableDefaultIsNotReportedAsRemovedSelection() {
         val result = AlarmCatalogResult.Loaded(listOf(default.copy(available = false), chime))
-        assertEquals(AlarmResolution.MissingSelection(null), resolveAlarm(AlertChoices(true, true, null), result))
+        assertEquals(AlarmResolution.DefaultUnavailable, resolveAlarm(AlertChoices(true, true, null), result))
     }
 
     @Test fun unavailableCatalogHasNoUsableAlarm() {

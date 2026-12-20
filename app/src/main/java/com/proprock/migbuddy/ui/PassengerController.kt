@@ -2,6 +2,7 @@ package com.proprock.migbuddy.ui
 
 import com.proprock.migbuddy.alarms.AlarmCatalog
 import com.proprock.migbuddy.alarms.AlarmCatalogResult
+import com.proprock.migbuddy.alarms.AlarmResolution
 import com.proprock.migbuddy.prerequisites.PermissionResponse
 import com.proprock.migbuddy.prerequisites.PrerequisiteChecker
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
@@ -51,6 +52,16 @@ class PassengerController(
             }
         }
         mutableState.value = state.value.copy(choices = choices, catalog = catalog.load(), busy = false)
+    }
+
+    /** Re-reads the catalog when the chosen sound cannot be used, for example after returning to the app. */
+    suspend fun refreshCatalog() {
+        val screen = state.value
+        if (screen.busy || machine.state != SessionState.Idle || screen.choices == null) return
+        if (screen.alarmResolution.let { it == null || it is AlarmResolution.Available || it == AlarmResolution.SoundDisabled }) return
+        mutableState.value = screen.copy(busy = true)
+        val refreshed = catalog.load()
+        mutableState.value = state.value.copy(catalog = refreshed, busy = false)
     }
 
     suspend fun changeSound(enabled: Boolean) = save { it.copy(sound = enabled) }

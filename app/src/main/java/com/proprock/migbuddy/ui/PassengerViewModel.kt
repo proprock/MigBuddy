@@ -39,7 +39,10 @@ class PassengerViewModel(application: Application) : AndroidViewModel(applicatio
         permissionsAnswered(response)
         runCountdown()
     }
-    fun refreshPrerequisites() = controller.refreshPrerequisites()
+    fun refreshOnReturn() = run {
+        refreshPrerequisites()
+        refreshCatalog()
+    }
 
     private fun run(action: suspend PassengerController.() -> Unit) {
         viewModelScope.launch { controller.action() }

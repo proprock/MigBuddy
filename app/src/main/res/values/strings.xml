@@ -20,6 +20,7 @@
     <string name="settings_read_failed">Unable to load preferences. Try again.</string>
     <string name="settings_write_failed">Unable to save preferences. Your previous choices are still selected. Try again.</string>
     <string name="alarm_missing">The selected alarm is no longer available. Choose an available alarm or disable sound and enable vibration.</string>
+    <string name="default_alarm_unavailable">The system default alarm is not available yet. Try again in a moment, choose another alarm, or disable sound and enable vibration.</string>
     <string name="no_usable_alarm">No usable alarms are available. Disable sound and enable vibration.</string>
     <string name="catalog_failed">Unable to list system alarms. Try again or disable sound and enable vibration.</string>
     <string name="monitoring_unavailable">Monitoring is unavailable in this build.</string>

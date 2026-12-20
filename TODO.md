@@ -28,11 +28,7 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
 ## 3. Connect the passenger screen
 
-- [ ] **WD-029 — Explain an unready default alarm** (SPEC §§2.1, 2.4, AC 1)
-
-  Found during WD-011. On a freshly booted Android 10 emulator, the system default alarm was unreadable until media scanning finished. The screen said “The selected alarm is no longer available”, which misdescribes a default that is not ready yet. Distinguish a missing default from a removed selection, or retry the catalog once it becomes available. Activation must stay blocked until a readable sound exists or sound is disabled.
-
-  **Verify** with a fake catalog whose default is temporarily unavailable, and on a freshly booted emulator.
+Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 

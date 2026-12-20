@@ -168,6 +168,18 @@ class PassengerScreenTest {
         rule.onNodeWithTag("primary_action").assertIsNotEnabled()
     }
 
+    @Test fun unreadableDefaultExplainsDelayAndOffersRetry() {
+        var retries = 0
+        val state = idle.copy(catalog = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null, available = false), AlarmOption("content://alarms/chime", "Chime"))))
+        rule.setContent { MigBuddyTheme { PassengerScreen(state, {}, {}, {}, {}, { retries++ }) } }
+        rule.onNodeWithText("system default alarm is not available yet", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("selected alarm is no longer available", substring = true).assertDoesNotExist()
+        rule.onNodeWithTag("alarm_selector").assertIsEnabled()
+        rule.onNodeWithTag("primary_action").assertIsNotEnabled()
+        rule.onNodeWithText("Try again").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(1, retries) }
+    }
+
     @Test fun noUsableAlarmBlocksStartAndSelector() {
         setScreen(idle.copy(catalog = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null, available = false)))))
         rule.onNodeWithText("No usable alarms are available. Disable sound and enable vibration.").performScrollTo().assertIsDisplayed()

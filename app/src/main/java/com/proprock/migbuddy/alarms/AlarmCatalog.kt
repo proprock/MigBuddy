@@ -17,7 +17,9 @@ fun interface AlarmCatalog {
 sealed interface AlarmResolution {
     data class Available(val option: AlarmOption) : AlarmResolution
     data object SoundDisabled : AlarmResolution
-    data class MissingSelection(val reference: String?) : AlarmResolution
+    data class MissingSelection(val reference: String) : AlarmResolution
+    /** The system default is chosen but unreadable, for example before media scanning finishes. */
+    data object DefaultUnavailable : AlarmResolution
     data object NoUsableSound : AlarmResolution
     data class CatalogFailed(val reason: String) : AlarmResolution
 }
@@ -32,7 +34,8 @@ fun resolveAlarm(choices: AlertChoices, result: AlarmCatalogResult): AlarmResolu
             when {
                 selected != null -> AlarmResolution.Available(selected)
                 available.isEmpty() -> AlarmResolution.NoUsableSound
-                else -> AlarmResolution.MissingSelection(choices.soundReference)
+                else -> choices.soundReference?.let { AlarmResolution.MissingSelection(it) }
+                    ?: AlarmResolution.DefaultUnavailable
             }
         }
     }

@@ -146,6 +146,7 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover
     }
     when (state.alarmResolution) {
         is AlarmResolution.MissingSelection -> ErrorText(R.string.alarm_missing)
+        AlarmResolution.DefaultUnavailable -> ErrorText(R.string.default_alarm_unavailable)
         AlarmResolution.NoUsableSound -> ErrorText(R.string.no_usable_alarm)
         is AlarmResolution.CatalogFailed -> ErrorText(R.string.catalog_failed)
         else -> Unit
@@ -168,7 +169,8 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover
         }
     }
     if (state.session == SessionState.Idle && !state.busy &&
-        (notice == PassengerNotice.SETTINGS_READ_FAILED || state.catalog is AlarmCatalogResult.Failed)) {
+        (notice == PassengerNotice.SETTINGS_READ_FAILED || state.catalog is AlarmCatalogResult.Failed ||
+            state.alarmResolution == AlarmResolution.DefaultUnavailable)) {
         SecondaryButton(R.string.retry, onRetry)
     }
 }

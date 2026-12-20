@@ -19,6 +19,7 @@
     <string name="settings_read_failed">Nie można wczytać ustawień. Spróbuj ponownie.</string>
     <string name="settings_write_failed">Nie można zapisać ustawień. Zachowano poprzednie wybory. Spróbuj ponownie.</string>
     <string name="alarm_missing">Wybrany alarm jest niedostępny. Wybierz dostępny alarm lub wyłącz dźwięk i włącz wibracje.</string>
+    <string name="default_alarm_unavailable">Domyślny alarm systemowy nie jest jeszcze dostępny. Spróbuj ponownie za chwilę, wybierz inny alarm lub wyłącz dźwięk i włącz wibracje.</string>
     <string name="no_usable_alarm">Brak dostępnych alarmów. Wyłącz dźwięk i włącz wibracje.</string>
     <string name="catalog_failed">Nie można wczytać listy alarmów. Spróbuj ponownie lub wyłącz dźwięk i włącz wibracje.</string>
     <string name="monitoring_unavailable">Monitorowanie jest niedostępne w tej wersji.</string>
