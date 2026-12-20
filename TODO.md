@@ -40,14 +40,6 @@ Completed; see DONE.md.
 
 ## 6. Validate and calibrate before release
 
-- [ ] **WD-023 — Prepare a field test sheet and acceptance targets** (SPEC §§2.3, 2.7, AC 8, 11–13)
-
-  **Needs** WD-022. Create an English calibration report template. Before trials agree with the owner on journey coverage and acceptable missed reminders, false alarms and delay. Record build, Android version, transport mode, screen state, window, observed boarding, exit and first walking times relative to session start, expected outcome and actual reminder time or absence.
-
-  Include space for event times, receipt delays, pair difference, reset reasons, Stop results and OS restrictions. Include the timing fields required by WD-028. Use anonymous trial numbers. Keep raw logs local and exclude locations and identifiers from shared results.
-
-  **Verify** dry-run one successful case and one missing-event case. Confirm the sheet captures a miss even when the log contains no transition and distinguishes a late callback from a wide event pair.
-
 - [ ] **WD-024 — Check real background behavior on a phone** (SPEC §§2.4–2.7, AC 1–3, 7–12)
 
   **Needs** WD-023. On physical Android hardware with Play Services, test walking without a ride, another app in front including MigAppka, locked screen, screen off and return to the app. Exercise each alert combination and both Stop paths. Include denied permissions, blocked notifications, Do Not Disturb, process recreation and manual restart after force-stop or reboot.

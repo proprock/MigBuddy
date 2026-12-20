@@ -307,3 +307,22 @@
   - **Matrix runs.** Clean assembleDebug and assembleRelease passed. 164 unit tests passed. Lint debug and release had 0 errors. The default device suite passed 45/45 on the API 29 and API 32 emulators, with the live test skipped. The live Play services test passed on API 29.
   - **Pixel 10 Pro.** `AcceptanceTest`, `ReminderFlowTest` and `MainActivityTest` (12) passed through `am instrument`. Afterwards the saved preferences were sound on, vibration on, the user's alarm and a 5 s delay; no service remained.
   - **Scenario fix.** The first run of the reset scenario failed because the scenario itself contained a valid 8 s pair. The timing was corrected, and the scenario now fails without the reset.
+
+- [x] **WD-023 — Prepare a field test sheet and acceptance targets** (SPEC §§2.3, 2.7, AC 8, 11–13)
+
+  **Needs** WD-022. Create an English calibration report template. Before trials agree with the owner on journey coverage and acceptable missed reminders, false alarms and delay. Record build, Android version, transport mode, screen state, window, observed boarding, exit and first walking times relative to session start, expected outcome and actual reminder time or absence.
+
+  Include space for event times, receipt delays, pair difference, reset reasons, Stop results and OS restrictions. Include the timing fields required by WD-028. Use anonymous trial numbers. Keep raw logs local and exclude locations and identifiers from shared results.
+
+  **Verify** dry-run one successful case and one missing-event case. Confirm the sheet captures a miss even when the log contains no transition and distinguishes a late callback from a wide event pair.
+
+  **Evidence:**
+  - **Agreed targets** (owner, 2026-12-21, before any trial), recorded in `docs/field-test-sheet.md`:
+    - at least 5 tram and 5 bus qualifying journeys, each with an intermediate stop and at least 2 per mode with a locked screen;
+    - at most 1 missed reminder in 10 qualifying exits;
+    - 0 false alarms;
+    - from first walking step to first perceptible signal, median ≤ 30 s and maximum ≤ 60 s;
+    - starting window 10 s.
+  - **Sheet contents.** Definitions of a qualifying trial, a miss and a false alarm; privacy rules (anonymous trial numbers, no stops, lines, locations or identifiers; raw logs stay local); and how to take times on one stopwatch timeline with conversion from Diagnostics monotonic times.
+  - **Per-trial template.** Build, Android, mode, screen state, DND and battery saver, delay and window, measurement method and precision. Observed boarding, stops, exit, first step and reminder. App events with event time, receipt, delivery delay, outcome, pair difference, resets, alarm start and Stop results. The WD-028 derived timings: button → signal, first step → signal, recognition delay, callback delivery delay, wait for exit evidence, alert startup delay. A classification with miss causes, OS restrictions and a summary table.
+  - **Dry run** (`docs/field-test-dry-run.md`, marked synthetic). One success (first step → signal 22.5 s, pair 8 s, delays 25 s and 17 s) and one bus miss with no transition logged, which the sheet records from the observed timeline alone. A worked example separates a late callback (pair 8 s, delay 71 s) from a wide pair (15 s apart, prompt delivery). The dry run showed that the Diagnostics log must not be cleared before a trial is recorded; the sheet now says so.
