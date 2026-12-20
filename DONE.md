@@ -113,3 +113,15 @@
   **Verify** with a fake catalog whose default is temporarily unavailable, and on a freshly booted emulator.
 
   **Evidence:** a new `DefaultUnavailable` resolution replaces the misleading “selected alarm” message when the system default is chosen but unreadable. Try again and returning to the app re-read the catalog only while the chosen sound is unusable and the session is Idle. Activation stays blocked until then. Tests: `AlarmResolutionTest`, two new `PassengerControllerTest` cases (83 unit tests in total), and `PassengerScreenTest.unreadableDefaultExplainsDelayAndOffersRetry`; the first two controller tests failed to compile before the change. On a freshly wiped Android 10 emulator the new message and Try again appeared at first launch; after the media scan, Try again enabled Watch my back and the permission prompt followed. The release build succeeded, lint reported 0 errors, and all 16 instrumentation tests passed on API 29 and API 32.
+
+## Stage 4
+
+- [x] **WD-012 — Build the activity transition adapter** (SPEC §§2.3, 2.5, AC 3–6, 10)
+
+  **Needs** WD-002, WD-007. Register exactly IN_VEHICLE EXIT, WALKING ENTER and IN_VEHICLE ENTER via the Transition API. Use a session-specific PendingIntent targeting a BroadcastReceiver. Follow the verified delivery rules from WD-002. Keep the same identity for removal. Report success and failure asynchronously.
+
+  Validate incoming results, preserve all original timestamps, sample monotonic receipt time once per callback and forward the complete batch with its token. Report malformed payloads safely. Do not query GPS or poll sensors.
+
+  **Verify** capture the request with a fake client. Check the three subscriptions, identity used for removal, multi-event conversion, missing result, registration failure, repeated removal and cleanup failure. Confirm real registration and removal on a phone.
+
+  **Evidence:** `TransitionRegistrarTest` (9 tests) and `TransitionBatchTest` (5 tests), 97 unit tests in total; both failed to compile before the implementation. They cover the three subscriptions, removal identity (also after process recreation), multi-event conversion, missing token or result, invalid timestamps, registration failure, repeated and late removal, and cleanup failure with retry. Each session gets its own explicit, mutable broadcast PendingIntent; its token is in the intent data, so removal rebuilds an equal identity. The non-exported receiver samples receipt time once and forwards the whole batch to the session owner installed in WD-013. Until then, deliveries are logged and dropped. `GmsTransitionRegistrationTest` registered and removed a real subscription through Google Play services on the API 32 emulator and the physical Pixel 10 Pro (API 37). All 18 instrumentation tests passed on API 32, and lint reported 0 errors.

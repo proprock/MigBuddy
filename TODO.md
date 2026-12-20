@@ -32,14 +32,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-012 — Build the activity transition adapter** (SPEC §§2.3, 2.5, AC 3–6, 10)
-
-  **Needs** WD-002, WD-007. Register exactly IN_VEHICLE EXIT, WALKING ENTER and IN_VEHICLE ENTER via the Transition API. Use a session-specific PendingIntent targeting a BroadcastReceiver. Follow the verified delivery rules from WD-002. Keep the same identity for removal. Report success and failure asynchronously.
-
-  Validate incoming results, preserve all original timestamps, sample monotonic receipt time once per callback and forward the complete batch with its token. Report malformed payloads safely. Do not query GPS or poll sensors.
-
-  **Verify** capture the request with a fake client. Check the three subscriptions, identity used for removal, multi-event conversion, missing result, registration failure, repeated removal and cleanup failure. Confirm real registration and removal on a phone.
-
 - [ ] **WD-013 — Serialize commands outside the activity** (SPEC §§2.2–2.5, AC 2–7, 10)
 
   **Needs** WD-011, WD-012. Give one application-level coordinator ownership of the state machine, clock, timers and effect dispatch. Connect UI actions, permission results, receiver batches and registration callbacks through one ordered input path. Expose read-only state to the screen. Use fake notification and alarm adapters until WD-016. Follow the [WD-002 verified lifecycle](docs/platform-experiment.md): start the user-initiated foreground session while the activation activity is visible and before the countdown can outlive that visibility. Keep it alive until Stop or terminal failure. Use the appropriate foreground-service type for monitoring and switch to media playback for sound.
