@@ -78,4 +78,36 @@ data class SessionUpdate(
     val state: SessionState,
     val commands: List<SessionCommand> = emptyList(),
     val issue: SessionIssue? = null,
+    /** One entry per delivered event, in processing (event-time) order. */
+    val decisions: List<EventDecision> = emptyList(),
+)
+
+/** Why the machine accepted or ignored one delivered transition. */
+enum class EventOutcome {
+    /** Kept as unmatched evidence. */
+    STORED,
+    MATCHED,
+    /** Vehicle ENTER cleared earlier evidence. */
+    RESET,
+    DUPLICATE,
+    BEFORE_MONITORING,
+    /** Event time later than its receipt; the timestamp is invalid. */
+    AFTER_RECEIPT,
+    /** Not later than the last reset. */
+    BEFORE_RESET,
+    /** Processed after the session already matched in this batch. */
+    AFTER_MATCH,
+    /** Not one of the three subscribed transitions. */
+    OTHER,
+    /** Delivered for a session other than the active one. */
+    STALE_SESSION,
+    NOT_MONITORING,
+}
+
+/** [batchIndex] is the event's position as delivered; [partnerNanos] is set for [EventOutcome.MATCHED]. */
+data class EventDecision(
+    val event: TransitionEvent,
+    val batchIndex: Int,
+    val outcome: EventOutcome,
+    val partnerNanos: Long? = null,
 )

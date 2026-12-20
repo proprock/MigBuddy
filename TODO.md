@@ -36,14 +36,6 @@ Completed; see DONE.md.
 
 ## 5. Make field observations reproducible
 
-- [ ] **WD-018 — Instrument session decisions in debug builds** (SPEC §2.7, AC 12, 13)
-
-  **Needs** WD-017. Add a diagnostics interface with a debug implementation and a release no-op. For every transition record activity, direction, original monotonic time, receipt time and delivery delay. Include callback order and the decision reason even for ignored, stale or duplicate events. Keep pair difference separate from delivery delay.
-
-  Record activation, countdown completion, subscription results, state changes, matched and unmatched evidence, expiration, resets, alarm start, cancellation and errors. Allow only the required fields. Exclude coordinates, tickets, identifiers and raw payloads.
-
-  **Verify** replay WD-005 and WD-006 examples into a test recorder. For events at +2 and +12 received at +40, expect delays of 38 and 28 seconds and a pair difference of 10 seconds. Check each rejection reason and lifecycle event.
-
 - [ ] **WD-019 — Retain a bounded local debug log** (SPEC §2.7, AC 12, 13)
 
   **Needs** WD-018. Store entries in private debug storage independent of the screen. Document a fixed retention limit and evict oldest records first. Preserve chronological recording order and original event times for delayed batches. Support observing, copying a snapshot and clearing persisted and in-memory records. Never upload logs.

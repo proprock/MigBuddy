@@ -72,45 +72,72 @@ class SessionMachine(private val clock: MonotonicClock) {
     }
 
     private fun transitions(input: SessionInput.Transitions): SessionUpdate {
-        val monitoring = state as? SessionState.Monitoring ?: return SessionUpdate(state)
-        if (monitoring.session.token != input.token) return SessionUpdate(state)
+        val monitoring = state as? SessionState.Monitoring
+        if (monitoring == null || monitoring.session.token != input.token) {
+            val outcome = if (monitoring == null) EventOutcome.NOT_MONITORING else EventOutcome.STALE_SESSION
+            return SessionUpdate(state, decisions = input.events.mapIndexed { i, event -> EventDecision(event, i, outcome) })
+        }
 
+        val decisions = mutableListOf<EventDecision>()
         var evidence = monitoring.evidence
-        val ordered = input.events.sortedWith(compareBy<TransitionEvent> { it.eventTimeNanos }
-            .thenBy { if (it.kind == TransitionKind.VEHICLE_ENTER) 0 else 1 })
-        for (event in ordered) {
+        var match: MatchedTransitions? = null
+        val ordered = input.events.withIndex().sortedWith(compareBy<IndexedValue<TransitionEvent>> { it.value.eventTimeNanos }
+            .thenBy { if (it.value.kind == TransitionKind.VEHICLE_ENTER) 0 else 1 })
+        for ((index, event) in ordered) {
+            fun decide(outcome: EventOutcome, partner: Long? = null) {
+                decisions += EventDecision(event, index, outcome, partner)
+            }
             val time = event.eventTimeNanos
-            if (time < monitoring.startedAtNanos || time > input.receivedAtNanos) continue
             val reset = evidence.resetAtNanos
-            if (reset != null && time <= reset) continue
             val window = monitoring.session.windowNanos
-            when (event.kind) {
-                TransitionKind.VEHICLE_EXIT -> {
+            when {
+                match != null -> decide(EventOutcome.AFTER_MATCH)
+                time < monitoring.startedAtNanos -> decide(EventOutcome.BEFORE_MONITORING)
+                time > input.receivedAtNanos -> decide(EventOutcome.AFTER_RECEIPT)
+                reset != null && time <= reset -> decide(EventOutcome.BEFORE_RESET)
+                event.kind == TransitionKind.VEHICLE_EXIT -> {
                     val partner = closestMatch(evidence.walkingEnterTimes, time, window)
-                    if (partner != null) {
-                        return alert(monitoring.session, MatchedTransitions(time, partner))
+                    when {
+                        partner != null -> {
+                            match = MatchedTransitions(time, partner)
+                            decide(EventOutcome.MATCHED, partner)
+                        }
+                        time in evidence.vehicleExitTimes -> decide(EventOutcome.DUPLICATE)
+                        else -> {
+                            evidence = evidence.copy(vehicleExitTimes = evidence.vehicleExitTimes + time)
+                            decide(EventOutcome.STORED)
+                        }
                     }
-                    evidence = evidence.copy(vehicleExitTimes = evidence.vehicleExitTimes + time)
                 }
-                TransitionKind.WALKING_ENTER -> {
+                event.kind == TransitionKind.WALKING_ENTER -> {
                     val partner = closestMatch(evidence.vehicleExitTimes, time, window)
-                    if (partner != null) {
-                        return alert(monitoring.session, MatchedTransitions(partner, time))
+                    when {
+                        partner != null -> {
+                            match = MatchedTransitions(partner, time)
+                            decide(EventOutcome.MATCHED, partner)
+                        }
+                        time in evidence.walkingEnterTimes -> decide(EventOutcome.DUPLICATE)
+                        else -> {
+                            evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
+                            decide(EventOutcome.STORED)
+                        }
                     }
-                    evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
                 }
-                TransitionKind.VEHICLE_ENTER -> {
+                event.kind == TransitionKind.VEHICLE_ENTER -> {
                     // A reset may arrive late. Preserve only evidence from strictly after it.
                     evidence = PendingEvidence(
                         vehicleExitTimes = evidence.vehicleExitTimes.filter { it > time }.toSet(),
                         walkingEnterTimes = evidence.walkingEnterTimes.filter { it > time }.toSet(),
                         resetAtNanos = time,
                     )
+                    decide(EventOutcome.RESET)
                 }
-                TransitionKind.OTHER -> Unit
+                else -> decide(EventOutcome.OTHER)
             }
         }
-        return change(monitoring.copy(evidence = evidence))
+        val matched = match
+        val update = if (matched != null) alert(monitoring.session, matched) else change(monitoring.copy(evidence = evidence))
+        return update.copy(decisions = decisions)
     }
 
     private fun closestMatch(candidates: Set<Long>, time: Long, windowNanos: Long): Long? = candidates

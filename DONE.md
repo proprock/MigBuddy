@@ -198,3 +198,25 @@
   - Instrumentation: 29 tests passed on API 29 and API 32, the stage-end run.
 
   Not checked: `kill -9` on the Pixel (needs root), and losing Play services during a session (left to WD-024).
+
+## Stage 5
+
+- [x] **WD-018 — Instrument session decisions in debug builds** (SPEC §2.7, AC 12, 13)
+
+  **Needs** WD-017. Add a diagnostics interface with a debug implementation and a release no-op. For every transition record activity, direction, original monotonic time, receipt time and delivery delay. Include callback order and the decision reason even for ignored, stale or duplicate events. Keep pair difference separate from delivery delay.
+
+  Record activation, countdown completion, subscription results, state changes, matched and unmatched evidence, expiration, resets, alarm start, cancellation and errors. Allow only the required fields. Exclude coordinates, tickets, identifiers and raw payloads.
+
+  **Verify** replay WD-005 and WD-006 examples into a test recorder. For events at +2 and +12 received at +40, expect delays of 38 and 28 seconds and a pair difference of 10 seconds. Check each rejection reason and lifecycle event.
+
+  **Evidence:** `SessionMachine` now returns an `EventDecision` for every delivered transition. It carries the delivered batch index, the outcome (`STORED`, `MATCHED` with partner, `RESET`, `DUPLICATE`, `BEFORE_MONITORING`, `AFTER_RECEIPT`, `BEFORE_RESET`, `AFTER_MATCH`, `OTHER`, `STALE_SESSION`, `NOT_MONITORING`) and is listed in processing order. Matching behavior is unchanged.
+
+  `SessionCoordinator` writes `DiagnosticRecord`s through `DiagnosticsRecorder`:
+  - activation, state changes and countdown completion;
+  - subscription results with reason;
+  - each transition with kind, original event time, receipt time, delivery delay, batch position and outcome, plus the pair difference for a match, kept separate from delay;
+  - the match, alarm start with failed methods, Stop with its source (screen or notification), errors, interruption after process death and malformed deliveries.
+
+  The model allows only these fields: no tokens, alarm references, coordinates or raw payloads. The debug source set writes records to Logcat (`MigBuddyDiagnostics`; WD-019 adds the bounded log). The release source set uses `DiagnosticsRecorder.None`, and the release APK contains no diagnostics tag.
+
+  Tests: `SessionDecisionTest` (4) and 5 new coordinator tests. The WD-005 example (+2 s and +12 s received at +40 s) records delays of 38 s and 28 s and a pair difference of 10 s. Rejection reasons, lifecycle order, resets, failures and interruption are covered (147 unit tests). Lint has no errors in debug and release. All 29 instrumentation tests passed on the API 29 emulator. There, a real session logged activation → countdown → REGISTERED → MONITORING → Stop(SCREEN) → REMOVED. No Pixel check was needed because nothing changed in hardware behavior.

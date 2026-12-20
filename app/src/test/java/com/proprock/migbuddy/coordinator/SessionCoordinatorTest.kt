@@ -2,7 +2,14 @@ package com.proprock.migbuddy.coordinator
 
 import com.proprock.migbuddy.alerts.AlertFailure
 import com.proprock.migbuddy.alerts.AlertMethod
+import com.proprock.migbuddy.diagnostics.DiagnosticEvent
+import com.proprock.migbuddy.diagnostics.DiagnosticRecord
+import com.proprock.migbuddy.diagnostics.DiagnosticsRecorder
+import com.proprock.migbuddy.diagnostics.Phase
+import com.proprock.migbuddy.diagnostics.StopSource
+import com.proprock.migbuddy.diagnostics.SubscriptionResult
 import com.proprock.migbuddy.session.ActiveSession
+import com.proprock.migbuddy.session.EventOutcome
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.session.SessionInput
@@ -89,6 +96,8 @@ class SessionCoordinatorTest {
     }
 
     private val ledger = FakeLedger()
+    private val records = mutableListOf<DiagnosticRecord>()
+    private inline fun <reified T : DiagnosticEvent> recorded() = records.map { it.event }.filterIsInstance<T>()
     private val time = FakeScheduler()
     private val transitions = FakeTransitions()
     private val service = FakeService()
@@ -96,6 +105,7 @@ class SessionCoordinatorTest {
     private val notifications = FakeNotifications()
     private val coordinator = SessionCoordinator(
         MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications, ledger = ledger,
+        diagnostics = DiagnosticsRecorder { records += it },
     )
 
     private fun restartedProcess(leftover: Set<SessionToken>): SessionCoordinator {
@@ -385,5 +395,82 @@ class SessionCoordinatorTest {
         val session = monitoring()
         coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND))
         assertTrue(transitions.unregistered.isEmpty())
+    }
+
+    @Test fun lateBatchRecordsDelaysSeparatelyFromPairDifference() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.Registered(token))
+        val start = time.nowNanos
+        time.advance(40)
+        coordinator.onTransitionReport(batch(token, TransitionKind.VEHICLE_EXIT to start + 2 * SECOND, TransitionKind.WALKING_ENTER to start + 12 * SECOND))
+        val events = recorded<DiagnosticEvent.Transition>()
+        assertEquals(listOf(38 * SECOND, 28 * SECOND), events.map { it.deliveryDelayNanos })
+        assertEquals(listOf(EventOutcome.STORED, EventOutcome.MATCHED), events.map { it.outcome })
+        assertEquals(listOf(null, 10 * SECOND), events.map { it.pairDifferenceNanos })
+        assertEquals(listOf(start + 40 * SECOND), events.map { it.receivedAtNanos }.distinct())
+        assertEquals(10 * SECOND, recorded<DiagnosticEvent.Matched>().single().pairDifferenceNanos)
+    }
+
+    @Test fun ignoredEventsAreRecordedWithTheirReason() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(SessionToken("old"), TransitionKind.VEHICLE_EXIT to 7 * SECOND))
+        coordinator.onTransitionReport(batch(session, TransitionKind.WALKING_ENTER to 1))
+        assertEquals(
+            listOf(EventOutcome.STALE_SESSION, EventOutcome.BEFORE_MONITORING),
+            recorded<DiagnosticEvent.Transition>().map { it.outcome },
+        )
+    }
+
+    @Test fun lifecycleIsRecordedInOrder() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        coordinator.stop()
+        coordinator.onTransitionReport(TransitionReport.Removed(session))
+        val kinds = records.map { it.event::class.simpleName }
+        assertEquals(
+            listOf(
+                "Activated", "StateChanged", "CountdownCompleted", "StateChanged", "Subscription", "StateChanged",
+                "Transition", "Transition", "Matched", "StateChanged", "AlarmStarted", "Stopped", "StateChanged", "Subscription",
+            ),
+            kinds,
+        )
+        assertEquals(
+            listOf(Phase.IDLE to Phase.COUNTDOWN, Phase.COUNTDOWN to Phase.REGISTERING, Phase.REGISTERING to Phase.MONITORING,
+                Phase.MONITORING to Phase.ALERTING, Phase.ALERTING to Phase.IDLE),
+            recorded<DiagnosticEvent.StateChanged>().map { it.from to it.to },
+        )
+        assertEquals(listOf(SubscriptionResult.REGISTERED, SubscriptionResult.REMOVED), recorded<DiagnosticEvent.Subscription>().map { it.result })
+        assertEquals(StopSource.SCREEN, recorded<DiagnosticEvent.Stopped>().single().source)
+        assertTrue(records.zipWithNext().all { (a, b) -> a.atNanos <= b.atNanos })
+    }
+
+    @Test fun errorsResetsAndFailuresAreRecorded() {
+        outputs.failures = listOf(AlertFailure(AlertMethod.SOUND, "file missing"))
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_ENTER to 6 * SECOND))
+        coordinator.onTransitionReport(TransitionReport.Malformed(session, "missing result"))
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        coordinator.stop(session)
+        coordinator.start(AlertChoices(sound = false, vibration = false, soundReference = null))
+        assertEquals(EventOutcome.RESET, recorded<DiagnosticEvent.Transition>().first().outcome)
+        assertEquals("missing result", recorded<DiagnosticEvent.MalformedDelivery>().single().reason)
+        assertEquals(listOf(AlertMethod.SOUND), recorded<DiagnosticEvent.AlarmStarted>().single().failed)
+        assertEquals(StopSource.NOTIFICATION, recorded<DiagnosticEvent.Stopped>().single().source)
+        assertEquals("NoAlertMethods", recorded<DiagnosticEvent.Error>().single().kind)
+    }
+
+    @Test fun registrationFailureAndInterruptionAreRecorded() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "API unavailable"))
+        assertEquals(SubscriptionResult.REGISTRATION_FAILED, recorded<DiagnosticEvent.Subscription>().single().result)
+        assertEquals("API unavailable", recorded<DiagnosticEvent.Error>().single().reason)
+        val restarted = SessionCoordinator(
+            MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
+            ledger = FakeLedger(setOf(SessionToken("orphan"))), diagnostics = DiagnosticsRecorder { records += it },
+        )
+        restarted.reconcile()
+        assertEquals(1, recorded<DiagnosticEvent.Interrupted>().single().orphans)
     }
 }
