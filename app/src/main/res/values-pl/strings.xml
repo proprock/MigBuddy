@@ -36,5 +36,8 @@
     <string name="session_failed">Android zatrzymał monitorowanie przed jego rozpoczęciem. Spróbuj ponownie przy otwartym MigBuddy.</string>
     <string name="cleanup_failed">MigBuddy nie może anulować wykrywania aktywności z poprzedniej sesji. Spróbuje ponownie przy następnym uruchomieniu monitorowania.</string>
     <string name="channel_session">Monitorowanie</string>
-    <string name="notification_session">Czekam na koniec Twojej podróży</string>
+    <string name="channel_reminder">Przypomnienia</string>
+    <string name="notification_starting">Uruchamianie monitorowania…</string>
+    <string name="notification_monitoring">Monitorowanie ruchu. Otrzymasz przypomnienie, gdy wysiądziesz z transportu publicznego.</string>
+    <string name="notification_reminder">Wysiadłeś z transportu publicznego. Pamiętaj, aby zamknąć bilet w MigAppka.</string>
 </resources>

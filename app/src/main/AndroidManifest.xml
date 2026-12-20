@@ -15,6 +15,7 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.MigBuddy">
         <receiver android:name=".transitions.TransitionReceiver" android:exported="false" />
+        <receiver android:name=".notifications.StopReceiver" android:exported="false" />
         <service
             android:name=".coordinator.SessionForegroundService"
             android:exported="false"

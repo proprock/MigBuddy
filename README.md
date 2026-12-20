@@ -31,6 +31,15 @@ To install, open and execute instrumentation tests on an authorized Android devi
 
 The launcher opens the passenger screen. Watch my back checks Google Play services, the physical activity and notification permissions, and notification settings before the countdown. After the countdown, a foreground service keeps the session running and Activity Recognition transitions are registered. Reminder sound, vibration and notification content are completed in WD-014–WD-016. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
 
+### Device test plan
+
+Choose the cheapest device that can fail for the change:
+
+1. Every change: `./gradlew :app:testDebugUnitTest` (JVM, no device).
+2. End of each ticket: the API 29 emulator (minimum SDK, old Play services, manifest foreground-service types) keeps running for the whole stage. Run `connectedDebugAndroidTest` and any manual scenario there.
+3. Once per ticket that touches real hardware behavior: the Pixel (API 37, target SDK, `specialUse` service, notification permission, locked screen). Batch all phone checks into one unlocked session and use `installDebug installDebugAndroidTest` with `adb shell am instrument -e class …`. `connectedDebugAndroidTest` uninstalls the app, so do not use it on the phone.
+4. End of each stage, before merging: also run the instrumentation suite on the API 32 emulator. Use it earlier only if a ticket changes behavior specific to API 31–32. No API 37 emulator is needed because the Pixel covers that version.
+
 Toolchain reference: [AGP 9.2 compatibility](https://developer.android.com/build/releases/agp-9-2-0-release-notes).
 
 ## Initial build evidence (WD-001)

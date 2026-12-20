@@ -41,7 +41,8 @@ class PassengerController(
         val issue = view.issue?.takeIf { it.serial > acknowledgedIssue }?.issue
         return local.copy(
             session = view.state,
-            notice = local.notice ?: issue?.let(::noticeFor),
+            notice = local.notice ?: issue?.let(::noticeFor)
+                ?: PassengerNotice.NOTIFICATIONS_BLOCKED.takeIf { view.notificationsBlocked },
             cleanupFailed = view.cleanupFailed,
         )
     }

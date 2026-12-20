@@ -154,4 +154,11 @@ class PassengerControllerTest {
         f.session.view.value = f.session.view.value.copy(cleanupFailed = true)
         assertTrue(f.screen.cleanupFailed)
     }
+
+    @Test fun blockedSessionNotificationOffersSettings() {
+        val f = Fixture()
+        f.session.view.value = f.session.view.value.copy(notificationsBlocked = true)
+        assertEquals(PassengerNotice.NOTIFICATIONS_BLOCKED, f.screen.notice)
+        assertEquals(Recovery.NOTIFICATION_SETTINGS, f.screen.notice?.recovery)
+    }
 }

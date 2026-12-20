@@ -66,11 +66,17 @@ class SessionCoordinatorTest {
         override fun stop(token: SessionToken) { stopped += token }
     }
 
-    private class FakeNotifications : ReminderNotifications {
-        val shown = mutableListOf<SessionToken>()
-        val removed = mutableListOf<SessionToken>()
-        override fun showReminder(token: SessionToken) { shown += token }
-        override fun remove(token: SessionToken) { removed += token }
+    private class FakeNotifications : SessionNotifications {
+        val rendered = mutableListOf<SessionState>()
+        var removals = 0
+        var blocked = false
+        override fun render(state: SessionState): Boolean {
+            rendered += state
+            return !blocked
+        }
+        override fun removeAll() { removals++ }
+        val kinds get() = rendered.map { it::class.simpleName }
+        val reminders get() = rendered.filterIsInstance<SessionState.Alerting>().map { it.session.token }
     }
 
     private val time = FakeScheduler()
@@ -130,7 +136,7 @@ class SessionCoordinatorTest {
         coordinator.onTransitionReport(batch(session, TransitionKind.WALKING_ENTER to 12 * SECOND))
         assertTrue(state is SessionState.Alerting)
         assertEquals(listOf(session), outputs.started.map { it.token })
-        assertEquals(listOf(session), notifications.shown)
+        assertEquals(listOf(session), notifications.reminders)
         assertEquals(listOf(session), transitions.unregistered)
         assertEquals(listOf("start", "media"), service.events)
     }
@@ -169,7 +175,7 @@ class SessionCoordinatorTest {
         coordinator.stop()
         assertEquals(SessionState.Idle, state)
         assertEquals(listOf(session), outputs.stopped)
-        assertEquals(listOf(session), notifications.removed)
+        assertEquals(1, notifications.removals)
         assertEquals("stop", service.events.last())
         coordinator.stop()
         assertEquals(1, outputs.stopped.size)
@@ -253,4 +259,39 @@ class SessionCoordinatorTest {
     }
 
     private var coordinatorRef: SessionCoordinator? = null
+
+    @Test fun notificationSaysMonitoringOnlyAfterRegistration() {
+        coordinator.start(both)
+        time.advance(5)
+        assertEquals(listOf("Countdown", "Registering"), notifications.kinds)
+        coordinator.onTransitionReport(TransitionReport.Registered(token))
+        assertEquals(listOf("Countdown", "Registering", "Monitoring"), notifications.kinds)
+    }
+
+    @Test fun registrationFailureLeavesNoNotification() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "API unavailable"))
+        assertEquals(1, notifications.removals)
+        assertTrue(notifications.rendered.none { it is SessionState.Monitoring })
+    }
+
+    @Test fun stopFromAnOlderSessionNotificationIsIgnored() {
+        val old = monitoring()
+        coordinator.stop()
+        coordinator.start(both)
+        coordinator.stop(old)
+        assertTrue(state is SessionState.Countdown)
+        coordinator.stop((state as SessionState.Countdown).session.token)
+        assertEquals(SessionState.Idle, state)
+    }
+
+    @Test fun blockedPostingIsReportedUntilANotificationIsShown() {
+        notifications.blocked = true
+        coordinator.start(both)
+        assertTrue(coordinator.view.value.notificationsBlocked)
+        notifications.blocked = false
+        time.advance(5)
+        assertFalse(coordinator.view.value.notificationsBlocked)
+    }
 }

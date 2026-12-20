@@ -42,9 +42,11 @@ interface AlertOutputs {
     fun stop(token: SessionToken)
 }
 
-interface ReminderNotifications {
-    fun showReminder(token: SessionToken)
-    fun remove(token: SessionToken)
+/** One ongoing notification that follows the active session's state. */
+interface SessionNotifications {
+    /** Shows [state] for an active session; returns false when Android blocks the notification. */
+    fun render(state: SessionState): Boolean
+    fun removeAll()
 }
 
 /** [serial] distinguishes repeated issues with equal content. */
@@ -55,6 +57,8 @@ data class SessionView(
     val issue: ReportedIssue? = null,
     /** True while removal of an ended session's subscription has failed and not yet been retried successfully. */
     val cleanupFailed: Boolean = false,
+    /** True while the active session's notification cannot be shown. */
+    val notificationsBlocked: Boolean = false,
 )
 
 /** What the screen may do with a session; implemented by [SessionCoordinator]. */
@@ -75,7 +79,7 @@ class SessionCoordinator(
     private val transitions: TransitionPort,
     private val service: SessionService,
     private val outputs: AlertOutputs,
-    private val notifications: ReminderNotifications,
+    private val notifications: SessionNotifications,
     private val windowNanos: Long = DEFAULT_WINDOW_NANOS,
 ) : SessionPort {
     private val machine = SessionMachine(clock)
@@ -94,6 +98,9 @@ class SessionCoordinator(
     }
 
     override fun stop() = submit { dispatch(SessionInput.Stop()) }
+
+    /** Stop from a notification; ignored unless [token] is the current session. */
+    fun stop(token: SessionToken) = submit { dispatch(SessionInput.Stop(token)) }
 
     fun onTransitionReport(report: TransitionReport) = submit {
         when (report) {
@@ -119,10 +126,17 @@ class SessionCoordinator(
     }
 
     private fun dispatch(input: SessionInput) {
+        val previous = view.value.state
         val update = machine.dispatch(input)
         val issue = update.issue?.let { ReportedIssue(++issueSerial, it) }
         mutableView.value = view.value.copy(state = update.state, issue = issue ?: view.value.issue)
         update.commands.forEach(::execute)
+        val current = machine.state
+        if (current != SessionState.Idle && (current::class != previous::class || current.token != previous.token)) {
+            mutableView.value = view.value.copy(notificationsBlocked = !notifications.render(current))
+        } else if (current == SessionState.Idle && view.value.notificationsBlocked) {
+            mutableView.value = view.value.copy(notificationsBlocked = false)
+        }
     }
 
     private fun execute(command: SessionCommand) {
@@ -141,11 +155,10 @@ class SessionCoordinator(
             is SessionCommand.Unregister -> transitions.unregister(command.token)
             is SessionCommand.StartAlert -> {
                 if (command.session.choices.sound) service.switchToMediaPlayback()
-                notifications.showReminder(command.session.token)
                 outputs.start(command.session)
             }
             is SessionCommand.StopOutputs -> outputs.stop(command.token)
-            is SessionCommand.RemoveNotifications -> notifications.remove(command.token)
+            is SessionCommand.RemoveNotifications -> notifications.removeAll()
             is SessionCommand.CancelSessionWork -> {
                 cancelCountdown()
                 service.stop()
@@ -178,3 +191,12 @@ class SessionCoordinator(
         mutableView.value = view.value.copy(cleanupFailed = failedCleanup.isNotEmpty())
     }
 }
+
+private val SessionState.token: SessionToken?
+    get() = when (this) {
+        SessionState.Idle -> null
+        is SessionState.Countdown -> session.token
+        is SessionState.Registering -> session.token
+        is SessionState.Monitoring -> session.token
+        is SessionState.Alerting -> session.token
+    }

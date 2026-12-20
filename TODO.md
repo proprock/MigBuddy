@@ -32,14 +32,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-014 — Add monitoring and reminder notifications** (SPEC §§2.4–2.6, AC 7, 8, 10)
-
-  **Needs** WD-013. Post a cancellable starting notification when required by the foreground-service lifecycle, and indicate Monitoring only after registration succeeds. Replace it on a match with “You have left public transport. Remember to close your ticket in MigAppka.” Put Stop on both notifications. Route it directly to the coordinator with the originating token. Use resources for channel names, text and actions.
-
-  Use a sufficiently visible notification channel while keeping its own sound and vibration disabled when the alarm adapter owns those outputs. Handle blocked posting and removed permissions explicitly. Stop must dismiss all ongoing MigBuddy notifications.
-
-  **Verify** inspect notification contents and actions for each state. Test Stop with the activity absent, a stale action after reactivation and failed posting. Verify an inactive session never leaves a monitoring notification.
-
 - [ ] **WD-015 — Implement independent repeating alert outputs** (SPEC §§2.4–2.5, AC 7, 8)
 
   **Needs** WD-002, WD-009, WD-013. Use the background path verified in WD-002. Play the session’s selected system alarm repeatedly when enabled. Repeat a vibration pattern when enabled. Respect system notification, sound, vibration and Do Not Disturb settings. Do not change system volume or request an override.

@@ -37,5 +37,8 @@
     <string name="session_failed">Android stopped monitoring before it could start. Try again with MigBuddy open.</string>
     <string name="cleanup_failed">MigBuddy could not cancel activity detection for an earlier session. It will try again when you next start monitoring.</string>
     <string name="channel_session">Monitoring</string>
-    <string name="notification_session">Watching for the end of your journey</string>
+    <string name="channel_reminder">Reminders</string>
+    <string name="notification_starting">Starting monitoring…</string>
+    <string name="notification_monitoring">Monitoring your movement. You will be reminded when you leave public transport.</string>
+    <string name="notification_reminder">You have left public transport. Remember to close your ticket in MigAppka.</string>
 </resources>

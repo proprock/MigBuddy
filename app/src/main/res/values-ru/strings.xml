@@ -36,5 +36,8 @@
     <string name="session_failed">Android остановил отслеживание до его начала. Повторите попытку при открытом MigBuddy.</string>
     <string name="cleanup_failed">MigBuddy не удалось отменить распознавание активности для прошлой сессии. Приложение повторит попытку при следующем запуске отслеживания.</string>
     <string name="channel_session">Отслеживание</string>
-    <string name="notification_session">Ожидаю окончания поездки</string>
+    <string name="channel_reminder">Напоминания</string>
+    <string name="notification_starting">Запуск отслеживания…</string>
+    <string name="notification_monitoring">Отслеживание движения. Вы получите напоминание, когда выйдете из общественного транспорта.</string>
+    <string name="notification_reminder">Вы вышли из общественного транспорта. Не забудьте закрыть билет в MigAppka.</string>
 </resources>
