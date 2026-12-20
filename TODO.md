@@ -44,6 +44,8 @@ Completed; see DONE.md.
 
   **Needs** WD-023. On physical Android hardware with Play Services, test walking without a ride, another app in front including MigAppka, locked screen, screen off and return to the app. Exercise each alert combination and both Stop paths. Include denied permissions, blocked notifications, Do Not Disturb, process recreation and manual restart after force-stop or reboot.
 
+  **Prepared:** `docs/phone-checklist.md` has 13 checks and a results table. `ManualReminderTrigger` (androidTest, run only with `-e manualTrigger true`) triggers a controlled reminder after a wait, for the locked-screen and app-in-front checks. Results are still to be collected with the owner.
+
   **Verify** record which checks used controlled inputs and which used real recognition. Confirm background entries appear in Diagnostics, sound and vibration cease on Stop and no session restarts by itself. Record unsupported cases explicitly and resolve detectable silent failures before trials.
 
 - [ ] **WD-025 — Collect tram and bus journey evidence** (SPEC §§2.3, 2.7, AC 4–8, 11, 12)
