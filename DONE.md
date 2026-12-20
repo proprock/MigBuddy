@@ -21,3 +21,15 @@
   **Verify** record OS version, observed callbacks, playback, Stop and any restrictions in a short technical note. A foreground-only success does not establish background delivery. If Android blocks the proposed path, resolve the lifecycle design before building the dependent adapters. Do not add polling or bypass system policy.
 
   **Evidence:** [platform experiment notes](docs/platform-experiment.md). Pixel 10 Pro, Android 17/API 37. A background callback-started service started vibration but audio focus was denied. A fresh WALKING ENTER reached a user-initiated foreground session service while the screen was locked and noninteractive; the service changed type from `specialUse` to `mediaPlayback`, received audio focus and started both sound and vibration, confirmed by the owner. Activity Stop and controlled notification Stop released outputs and successfully unregistered. The historical event replay, permission and notification-channel evidence and selected lifecycle are documented. Temporary experiment components and the device log were removed; the baseline APK was reinstalled and launched. The build, release build and lint succeeded after cleanup; unit test task was `NO-SOURCE`. The tested source is preserved at `8806d2c`. Real tram/bus calibration and supported-version checks remain in later tasks.
+
+## Stage 2
+
+- [x] **WD-003 — Define session inputs and outputs** (SPEC §§2.2–2.4, AC 2–7)
+
+  **Needs** WD-001. In a platform-independent Kotlin package, model Idle, Countdown, Monitoring and Alerting. Represent registration in progress separately from confirmed monitoring. Define a session token, immutable alert choices, window duration, monitoring start time and pending evidence. Keep alarm sound references opaque to the core.
+
+  Define inputs for user actions, timer ticks, registration results, transition batches and failures. Return state plus explicit commands for the platform to execute. Keep original event time and callback time in the same monotonic units. Inject the clock.
+
+  **Verify** a fresh instance is Idle with no evidence or side effects. An inactive instance ignores callbacks. Starting with both alert methods off produces a validation result and no timer.
+
+  **Evidence:** `SessionContractTest` (4 tests). Validation tests failed before implementation, then all passed. Debug/release builds and lint passed. The core is platform-independent and contains no Android calls.

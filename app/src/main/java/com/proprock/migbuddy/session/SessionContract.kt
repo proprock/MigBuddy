@@ -1,0 +1,73 @@
+package com.proprock.migbuddy.session
+
+/** All times use elapsed monotonic nanoseconds, never wall-clock time. */
+fun interface MonotonicClock {
+    fun nowNanos(): Long
+}
+
+@JvmInline
+value class SessionToken(val value: String)
+
+/** A platform-specific alarm reference remains opaque to the session. */
+data class AlertChoices(val sound: Boolean, val vibration: Boolean, val soundReference: String?)
+
+data class ActiveSession(val token: SessionToken, val choices: AlertChoices, val windowNanos: Long)
+
+data class PendingEvidence(
+    val vehicleExitTimes: Set<Long> = emptySet(),
+    val walkingEnterTimes: Set<Long> = emptySet(),
+    val resetAtNanos: Long? = null,
+)
+
+sealed interface SessionState {
+    data object Idle : SessionState
+    data class Countdown(val session: ActiveSession, val deadlineNanos: Long, val remainingSeconds: Int) : SessionState
+    data class Registering(val session: ActiveSession) : SessionState
+    data class Monitoring(
+        val session: ActiveSession,
+        val startedAtNanos: Long,
+        val evidence: PendingEvidence = PendingEvidence(),
+    ) : SessionState
+    data class Alerting(val session: ActiveSession) : SessionState
+}
+
+enum class TransitionKind { VEHICLE_EXIT, WALKING_ENTER, VEHICLE_ENTER, OTHER }
+data class TransitionEvent(val kind: TransitionKind, val eventTimeNanos: Long)
+
+sealed interface SessionInput {
+    data class Start(val choices: AlertChoices, val windowNanos: Long) : SessionInput
+    data class Stop(val token: SessionToken? = null) : SessionInput
+    data class Tick(val token: SessionToken) : SessionInput
+    data class RegistrationSucceeded(val token: SessionToken) : SessionInput
+    data class RegistrationFailed(val token: SessionToken, val reason: String) : SessionInput
+    data class Transitions(
+        val token: SessionToken,
+        val events: List<TransitionEvent>,
+        val receivedAtNanos: Long,
+    ) : SessionInput
+    data class Failure(val token: SessionToken, val reason: String) : SessionInput
+}
+
+sealed interface SessionCommand {
+    data class ScheduleCountdown(val token: SessionToken, val deadlineNanos: Long) : SessionCommand
+    data class CancelCountdown(val token: SessionToken) : SessionCommand
+    data class Register(val token: SessionToken) : SessionCommand
+    data class Unregister(val token: SessionToken) : SessionCommand
+    data class StartAlert(val session: ActiveSession) : SessionCommand
+    data class StopOutputs(val token: SessionToken) : SessionCommand
+    data class RemoveNotifications(val token: SessionToken) : SessionCommand
+    data class CancelSessionWork(val token: SessionToken) : SessionCommand
+}
+
+sealed interface SessionIssue {
+    data object NoAlertMethods : SessionIssue
+    data object InvalidWindow : SessionIssue
+    data class RegistrationFailed(val reason: String) : SessionIssue
+    data class PlatformFailure(val reason: String) : SessionIssue
+}
+
+data class SessionUpdate(
+    val state: SessionState,
+    val commands: List<SessionCommand> = emptyList(),
+    val issue: SessionIssue? = null,
+)

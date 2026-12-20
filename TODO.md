@@ -24,14 +24,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
-- [ ] **WD-003 — Define session inputs and outputs** (SPEC §§2.2–2.4, AC 2–7)
-
-  **Needs** WD-001. In a platform-independent Kotlin package, model Idle, Countdown, Monitoring and Alerting. Represent registration in progress separately from confirmed monitoring. Define a session token, immutable alert choices, window duration, monitoring start time and pending evidence. Keep alarm sound references opaque to the core.
-
-  Define inputs for user actions, timer ticks, registration results, transition batches and failures. Return state plus explicit commands for the platform to execute. Keep original event time and callback time in the same monotonic units. Inject the clock.
-
-  **Verify** a fresh instance is Idle with no evidence or side effects. An inactive instance ignores callbacks. Starting with both alert methods off produces a validation result and no timer.
-
 - [ ] **WD-004 — Implement activation and cancellation** (SPEC §§2.1–2.2, AC 2, 3, 10)
 
   **Needs** WD-003. On valid activation, allocate a new token, snapshot settings and clear prior evidence. Derive remaining seconds from a five-second monotonic deadline. Show 5 through 1. On expiry request registration once. Show a cancellable starting status until success. Only then enter Monitoring and establish the event cutoff.
