@@ -43,4 +43,5 @@
     <string name="alert_sound_failed">MigBuddy не удалось воспроизвести звуковой сигнал. Вибрация и уведомление-напоминание работают, если включены.</string>
     <string name="alert_vibration_failed">MigBuddy не удалось включить вибрацию. Звуковой сигнал и уведомление-напоминание работают, если включены.</string>
     <string name="alert_failed">MigBuddy не удалось воспроизвести ни звук, ни вибрацию. Проверьте уведомление-напоминание.</string>
+    <string name="monitoring_interrupted">Отслеживание прервано: Android закрыл MigBuddy. Нажмите «Следи за мной», чтобы начать снова.</string>
 </resources>

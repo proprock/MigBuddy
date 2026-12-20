@@ -156,6 +156,7 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover
         PassengerNotice.SETTINGS_WRITE_FAILED -> R.string.settings_write_failed
         PassengerNotice.REGISTRATION_FAILED -> R.string.registration_failed
         PassengerNotice.SESSION_FAILED -> R.string.session_failed
+        PassengerNotice.MONITORING_INTERRUPTED -> R.string.monitoring_interrupted
         PassengerNotice.ALERT_SOUND_FAILED -> R.string.alert_sound_failed
         PassengerNotice.ALERT_VIBRATION_FAILED -> R.string.alert_vibration_failed
         PassengerNotice.ALERT_FAILED -> R.string.alert_failed

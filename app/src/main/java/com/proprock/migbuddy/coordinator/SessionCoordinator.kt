@@ -65,6 +65,21 @@ data class SessionView(
     val alertFailures: List<AlertFailure> = emptyList(),
 )
 
+/**
+ * Tokens whose Play services subscription may still exist, kept across process death so an orphan
+ * can be removed. Only opaque tokens are stored: no times, activities or movement history.
+ */
+interface CleanupLedger {
+    fun load(): Set<SessionToken>
+    fun save(tokens: Set<SessionToken>)
+}
+
+class MemoryCleanupLedger : CleanupLedger {
+    private var tokens = emptySet<SessionToken>()
+    override fun load() = tokens
+    override fun save(tokens: Set<SessionToken>) { this.tokens = tokens }
+}
+
 /** What the screen may do with a session; implemented by [SessionCoordinator]. */
 interface SessionPort {
     val view: StateFlow<SessionView>
@@ -85,6 +100,7 @@ class SessionCoordinator(
     private val outputs: AlertOutputs,
     private val notifications: SessionNotifications,
     private val windowNanos: Long = DEFAULT_WINDOW_NANOS,
+    private val ledger: CleanupLedger = MemoryCleanupLedger(),
 ) : SessionPort {
     private val machine = SessionMachine(clock)
     private val mutableView = MutableStateFlow(SessionView())
@@ -95,6 +111,21 @@ class SessionCoordinator(
     private var countdownTimer: Cancellable? = null
     private var issueSerial = 0L
     private val failedCleanup = mutableSetOf<SessionToken>()
+    /** Subscriptions that may exist; persisted before each request so process death cannot lose one. */
+    private val outstanding = ledger.load().toMutableSet()
+    /** Removed in this process; a late batch for one must not record it again. */
+    private val removed = mutableSetOf<SessionToken>()
+
+    /**
+     * Call once after process start. Subscriptions left by an earlier process are removed and the
+     * interruption is explained; a new session is never started automatically.
+     */
+    fun reconcile() = submit {
+        if (outstanding.isEmpty()) return@submit
+        mutableView.value = view.value.copy(issue = ReportedIssue(++issueSerial, SessionIssue.MonitoringInterrupted))
+        notifications.removeAll()
+        outstanding.toList().forEach(transitions::unregister)
+    }
 
     override fun start(choices: AlertChoices) = submit {
         failedCleanup.toList().forEach(transitions::unregister)
@@ -109,9 +140,24 @@ class SessionCoordinator(
     fun onTransitionReport(report: TransitionReport) = submit {
         when (report) {
             is TransitionReport.Registered -> dispatch(SessionInput.RegistrationSucceeded(report.token))
-            is TransitionReport.RegistrationFailed -> dispatch(SessionInput.RegistrationFailed(report.token, report.reason))
-            is TransitionReport.Batch -> dispatch(report.input)
-            is TransitionReport.Removed -> updateCleanup { remove(report.token) }
+            is TransitionReport.RegistrationFailed -> {
+                forget(report.token)
+                dispatch(SessionInput.RegistrationFailed(report.token, report.reason))
+            }
+            is TransitionReport.Batch -> {
+                val token = report.input.token
+                if (token != machine.state.token && token !in removed) {
+                    // Delivered for a session this process does not run: remove that subscription.
+                    record(token)
+                    transitions.unregister(token)
+                }
+                dispatch(report.input)
+            }
+            is TransitionReport.Removed -> {
+                removed += report.token
+                forget(report.token)
+                updateCleanup { remove(report.token) }
+            }
             is TransitionReport.RemovalFailed -> updateCleanup { add(report.token) }
             // Diagnostics record malformed deliveries in WD-018; they never change the session.
             is TransitionReport.Malformed -> Unit
@@ -155,7 +201,10 @@ class SessionCoordinator(
                 scheduleTick(command.token, command.deadlineNanos)
             }
             is SessionCommand.CancelCountdown -> cancelCountdown()
-            is SessionCommand.Register -> transitions.register(command.token)
+            is SessionCommand.Register -> {
+                record(command.token)
+                transitions.register(command.token)
+            }
             is SessionCommand.Unregister -> transitions.unregister(command.token)
             is SessionCommand.StartAlert -> {
                 if (command.session.choices.sound) service.switchToMediaPlayback()
@@ -188,6 +237,14 @@ class SessionCoordinator(
     private fun cancelCountdown() {
         countdownTimer?.cancel()
         countdownTimer = null
+    }
+
+    private fun record(token: SessionToken) {
+        if (outstanding.add(token)) ledger.save(outstanding.toSet())
+    }
+
+    private fun forget(token: SessionToken) {
+        if (outstanding.remove(token)) ledger.save(outstanding.toSet())
     }
 
     private fun updateCleanup(change: MutableSet<SessionToken>.() -> Unit) {

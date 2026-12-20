@@ -43,4 +43,5 @@
     <string name="alert_sound_failed">MigBuddy nie może odtworzyć dźwięku alarmu. Wibracje i powiadomienie z przypomnieniem działają, jeśli są włączone.</string>
     <string name="alert_vibration_failed">MigBuddy nie może włączyć wibracji. Dźwięk alarmu i powiadomienie z przypomnieniem działają, jeśli są włączone.</string>
     <string name="alert_failed">MigBuddy nie może odtworzyć dźwięku ani wibracji. Sprawdź powiadomienie z przypomnieniem.</string>
+    <string name="monitoring_interrupted">Monitorowanie zostało przerwane, ponieważ Android zamknął MigBuddy. Naciśnij „Czuwaj nade mną”, aby zacząć ponownie.</string>
 </resources>

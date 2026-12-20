@@ -177,3 +177,24 @@
   `ReminderFlowTest` (JVM, 4 tests) drives the real coordinator, `TransitionRegistrar` and `AlertController` with a scripted transition source and fake platform outputs. Start → countdown → registration → EXIT → WALKING → Alerting → Stop ends in Idle with no output, notification, service or subscription. The same holds in reverse event order with notification Stop. With failed unregistration the reminder still plays, the cleanup failure is shown and retried on the next start, and late events after Stop do not restart output. In every case the subscription is removed at the match while sound and vibration continue. 130 unit tests in total.
 
   The device test `ReminderFlowTest` uses the real screen, coordinator, Play services registration, notification and alarm audio, and injects only the transition batch. It covers both event orders, screen Stop and notification Stop. It checks the reminder channel, `USAGE_ALARM` playback and, after Stop, Idle with no notification and no playback. All 28 instrumentation tests passed on the API 29 emulator. On the Pixel 10 Pro (API 37), `ReminderFlowTest`, `SessionNotifierTest`, `AndroidAlertOutputsTest` and `MainActivityTest` (11 tests) passed through `am instrument`, leaving no MigBuddy notification or service. Real recognition and locked-screen delivery remain for WD-024/WD-025.
+
+- [x] **WD-017 — Reconcile session state after lifecycle changes** (SPEC §§2.2, 2.5–2.6, AC 8–10)
+
+  **Needs** WD-016. Keep the owner alive across activity recreation. For ordinary process recreation restore only verifiable live state or safely reset to Idle. Keep only the minimum cleanup information needed to remove orphaned work. Never persist a release movement history. Handle a receiver or Stop action arriving before the UI opens.
+
+  Recheck detectable loss of prerequisites. Explain interrupted monitoring and require manual reactivation after a reset. Never start automatically after reboot or force-stop.
+
+  **Verify** distinguish activity recreation, ordinary process death, force-stop and reboot in the test notes. Check each active phase, stale callbacks, permissions revoked during use and a subsequent clean start. No duplicate subscription, phantom active status or orphan alert may remain.
+
+  **Evidence:** the application-level `SessionCoordinator` already survives activity recreation, so rotation during monitoring keeps the same session (emulator check and `MainActivityTest.liveCountdownSurvivesRecreationAndCanBeCancelled`). For process death, `CleanupLedger` keeps only opaque session tokens whose subscription may exist. `PreferencesCleanupLedger` writes them with `commit()` before each request and removes them after a confirmed removal or a failed registration; backup is disabled. No times, activities or movement history are stored. `MigBuddyApplication.onCreate` calls `reconcile()` before any receiver or Stop action reaches the new process. It removes leftover subscriptions and notifications, stays Idle, and reports `MonitoringInterrupted`, which the screen explains in all three languages until the next action. A batch for a session this process does not run removes that subscription. A Stop action for an unknown token is ignored. The service is `START_NOT_STICKY` and there is no boot receiver, so nothing restarts by itself. Unit tests (8 new in `SessionCoordinatorTest`, 138 in total) cover recording before the request, forgetting after removal or failed registration, an orphan removed and explained, a clean start without a notice, a failed orphan removal retried on Start, and unknown-session batches. `PreferencesCleanupLedgerTest` checks persistence on the device.
+
+  Test notes:
+  - Activity recreation (rotation): monitoring continues.
+  - Ordinary process death (`kill -9` as root on the API 29 emulator): without opening the UI, no process, service or notification remained, and the system did not restart the service. On opening, the interrupted notice appeared, the subscription was removed and the ledger was empty.
+  - Force-stop: same result on the API 29 and API 32 emulators and on the Pixel 10 Pro.
+  - Revoking activity recognition during monitoring kills the process: same result, and the next Start re-runs the prerequisite checks.
+  - Reboot of the API 29 emulator: the app did not start after boot; on opening it explained the interruption and removed the subscription.
+  - Each case was checked after Monitoring, the latest active phase; countdown and registration share the same ledger path.
+  - Instrumentation: 29 tests passed on API 29 and API 32, the stage-end run.
+
+  Not checked: `kill -9` on the Pixel (needs root), and losing Play services during a session (left to WD-024).

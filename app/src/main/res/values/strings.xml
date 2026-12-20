@@ -44,4 +44,5 @@
     <string name="alert_sound_failed">MigBuddy could not play the alarm sound. Vibration and the reminder notification continue where enabled.</string>
     <string name="alert_vibration_failed">MigBuddy could not vibrate. The alarm sound and the reminder notification continue where enabled.</string>
     <string name="alert_failed">MigBuddy could not play sound or vibration. Check the reminder notification.</string>
+    <string name="monitoring_interrupted">Monitoring stopped because Android closed MigBuddy. Tap Watch my back to start again.</string>
 </resources>

@@ -32,13 +32,7 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-017 — Reconcile session state after lifecycle changes** (SPEC §§2.2, 2.5–2.6, AC 8–10)
-
-  **Needs** WD-016. Keep the owner alive across activity recreation. For ordinary process recreation restore only verifiable live state or safely reset to Idle. Keep only the minimum cleanup information needed to remove orphaned work. Never persist a release movement history. Handle a receiver or Stop action arriving before the UI opens.
-
-  Recheck detectable loss of prerequisites. Explain interrupted monitoring and require manual reactivation after a reset. Never start automatically after reboot or force-stop.
-
-  **Verify** distinguish activity recreation, ordinary process death, force-stop and reboot in the test notes. Check each active phase, stale callbacks, permissions revoked during use and a subsequent clean start. No duplicate subscription, phantom active status or orphan alert may remain.
+Completed; see DONE.md.
 
 ## 5. Make field observations reproducible
 

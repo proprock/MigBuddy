@@ -52,6 +52,7 @@ class PassengerController(
     private fun noticeFor(issue: SessionIssue): PassengerNotice? = when (issue) {
         is SessionIssue.RegistrationFailed -> PassengerNotice.REGISTRATION_FAILED
         is SessionIssue.PlatformFailure -> PassengerNotice.SESSION_FAILED
+        SessionIssue.MonitoringInterrupted -> PassengerNotice.MONITORING_INTERRUPTED
         // The screen prevents these inputs; nothing to explain.
         SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow -> null
     }

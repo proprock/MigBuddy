@@ -7,8 +7,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
+import android.util.Log
 import com.proprock.migbuddy.notifications.SESSION_NOTIFICATION_ID
 import com.proprock.migbuddy.notifications.SessionNotifier
+import com.proprock.migbuddy.session.SessionToken
 import com.proprock.migbuddy.sessionCoordinator
 
 
@@ -84,5 +86,27 @@ class SessionForegroundService : Service() {
         internal var running: SessionForegroundService? = null
         internal var wanted = false
         internal var mediaPlayback = false
+    }
+}
+
+/**
+ * Stores only opaque session tokens. Written with commit() so the token is on disk before the
+ * subscription request leaves the process.
+ */
+class PreferencesCleanupLedger(context: Context) : CleanupLedger {
+    private val preferences = context.getSharedPreferences("session_cleanup", Context.MODE_PRIVATE)
+
+    override fun load(): Set<SessionToken> =
+        preferences.getStringSet(KEY_TOKENS, emptySet()).orEmpty().mapTo(mutableSetOf(), ::SessionToken)
+
+    override fun save(tokens: Set<SessionToken>) {
+        if (!preferences.edit().putStringSet(KEY_TOKENS, tokens.mapTo(mutableSetOf()) { it.value }).commit()) {
+            Log.w(TAG, "Could not save session cleanup state")
+        }
+    }
+
+    private companion object {
+        const val KEY_TOKENS = "tokens"
+        const val TAG = "MigBuddySession"
     }
 }

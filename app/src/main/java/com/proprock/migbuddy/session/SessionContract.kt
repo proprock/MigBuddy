@@ -70,6 +70,8 @@ sealed interface SessionIssue {
     data object InvalidWindow : SessionIssue
     data class RegistrationFailed(val reason: String) : SessionIssue
     data class PlatformFailure(val reason: String) : SessionIssue
+    /** A session's process ended without Stop; the user must start again. */
+    data object MonitoringInterrupted : SessionIssue
 }
 
 data class SessionUpdate(

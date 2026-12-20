@@ -14,6 +14,7 @@ enum class PassengerNotice(val prerequisite: Boolean = false, val recovery: Reco
     SETTINGS_WRITE_FAILED,
     REGISTRATION_FAILED,
     SESSION_FAILED,
+    MONITORING_INTERRUPTED,
     ALERT_SOUND_FAILED,
     ALERT_VIBRATION_FAILED,
     ALERT_FAILED,

@@ -82,14 +82,30 @@ class SessionCoordinatorTest {
         val reminders get() = rendered.filterIsInstance<SessionState.Alerting>().map { it.session.token }
     }
 
+    private class FakeLedger(initial: Set<SessionToken> = emptySet()) : CleanupLedger {
+        var saved = initial
+        override fun load() = saved
+        override fun save(tokens: Set<SessionToken>) { saved = tokens }
+    }
+
+    private val ledger = FakeLedger()
     private val time = FakeScheduler()
     private val transitions = FakeTransitions()
     private val service = FakeService()
     private val outputs = FakeOutputs()
     private val notifications = FakeNotifications()
     private val coordinator = SessionCoordinator(
-        MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
+        MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications, ledger = ledger,
     )
+
+    private fun restartedProcess(leftover: Set<SessionToken>): SessionCoordinator {
+        val restarted = SessionCoordinator(
+            MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
+            ledger = FakeLedger(leftover),
+        )
+        restarted.reconcile()
+        return restarted
+    }
     private val both = AlertChoices(sound = true, vibration = true, soundReference = null)
     private val state get() = coordinator.view.value.state
     private val token get() = transitions.registered.last()
@@ -306,5 +322,68 @@ class SessionCoordinatorTest {
         assertTrue("the visual reminder is still shown", notifications.reminders.isNotEmpty())
         coordinator.stop()
         assertTrue(coordinator.view.value.alertFailures.isEmpty())
+    }
+
+    @Test fun subscriptionIsRecordedBeforeRequestAndForgottenAfterRemoval() {
+        coordinator.start(both)
+        time.advance(5)
+        assertEquals(setOf(token), ledger.saved)
+        coordinator.onTransitionReport(TransitionReport.Registered(token))
+        coordinator.stop()
+        assertEquals(setOf(token), ledger.saved)
+        coordinator.onTransitionReport(TransitionReport.Removed(token))
+        assertTrue(ledger.saved.isEmpty())
+    }
+
+    @Test fun failedRegistrationLeavesNothingToClean() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "API unavailable"))
+        assertTrue(ledger.saved.isEmpty())
+    }
+
+    @Test fun cancelledCountdownRecordsNothing() {
+        coordinator.start(both)
+        time.advance(2)
+        coordinator.stop()
+        assertTrue(ledger.saved.isEmpty())
+    }
+
+    @Test fun leftoverSubscriptionAfterProcessDeathIsRemovedAndExplained() {
+        val orphan = SessionToken("from-dead-process")
+        val restarted = restartedProcess(setOf(orphan))
+        assertEquals(listOf(orphan), transitions.unregistered)
+        assertEquals(SessionState.Idle, restarted.view.value.state)
+        assertEquals(SessionIssue.MonitoringInterrupted, restarted.view.value.issue?.issue)
+        assertTrue("never restarts by itself", transitions.registered.isEmpty() && service.events.isEmpty())
+    }
+
+    @Test fun cleanProcessStartExplainsNothing() {
+        val restarted = restartedProcess(emptySet())
+        assertNull(restarted.view.value.issue)
+        assertTrue(transitions.unregistered.isEmpty())
+    }
+
+    @Test fun failedOrphanRemovalIsShownAndRetriedOnStart() {
+        val orphan = SessionToken("from-dead-process")
+        val restarted = restartedProcess(setOf(orphan))
+        restarted.onTransitionReport(TransitionReport.RemovalFailed(orphan, "API unavailable"))
+        assertTrue(restarted.view.value.cleanupFailed)
+        restarted.start(both)
+        assertEquals(listOf(orphan, orphan), transitions.unregistered)
+    }
+
+    @Test fun batchForAnUnknownSessionRemovesItsSubscription() {
+        val stranger = SessionToken("unknown")
+        coordinator.onTransitionReport(batch(stranger, TransitionKind.VEHICLE_EXIT to 1))
+        assertEquals(listOf(stranger), transitions.unregistered)
+        assertEquals(SessionState.Idle, state)
+        assertEquals(setOf(stranger), ledger.saved)
+    }
+
+    @Test fun batchForTheCurrentSessionDoesNotRemoveIt() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND))
+        assertTrue(transitions.unregistered.isEmpty())
     }
 }
