@@ -46,21 +46,26 @@ class ExperimentAlertService : Service() {
         if (mode !in listOf("CONTROLLED", "REAL_CALLBACK", "ARM_SESSION", "REAL_PREARMED")) { stopSelf(); return START_NOT_STICKY }
         stopOutputs()
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("wd002", "WD-002 experiment", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("wd002-alert", "WD-002 reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        })
         val stop = PendingIntent.getService(this, 3, Intent(this, javaClass).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
-        val notification = Notification.Builder(this, "wd002")
+        val notification = Notification.Builder(this, "wd002-alert")
             .setContentTitle("WD-002 $mode")
             .setContentText("Temporary experiment. Tap Stop to silence.")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop", stop).build())
             .build()
         val serviceType = if (mode == "ARM_SESSION" && Build.VERSION.SDK_INT >= 34)
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         startForeground(2, notification, serviceType)
         record(this, "$mode service foreground type=$serviceType")
         if (mode == "ARM_SESSION") {
-            handler.postDelayed({ record(this, "Session safety timeout"); unregister(this); stopSelf() }, 180_000)
+            handler.postDelayed({ record(this, "Session safety timeout"); unregister(this); stopSelf() }, 240_000)
         } else {
             handler.postDelayed({ startOutputs(mode!!) }, if (mode == "CONTROLLED") 15_000 else 0)
         }
@@ -89,7 +94,7 @@ class ExperimentAlertService : Service() {
             record(this, "$mode vibration requested")
         } catch (error: RuntimeException) { Log.e(TAG, "$mode vibration failure", error) }
         // Bound this temporary experiment if an operator cannot reach Stop.
-        handler.postDelayed({ record(this, "Experiment safety timeout"); stopSelf() }, 30_000)
+        handler.postDelayed({ record(this, "Experiment safety timeout"); stopSelf() }, 45_000)
     }
 
     private fun stopOutputs() {

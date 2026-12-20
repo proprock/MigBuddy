@@ -3,11 +3,13 @@ package com.proprock.migbuddy.experiment
 import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Button
 import android.widget.LinearLayout
@@ -41,6 +43,7 @@ class ExperimentActivity : Activity() {
             layout.addView(Button(this).apply { text = label; setOnClickListener { action() } })
         }
         setContentView(layout)
+        if (!hasPermissions()) requestPermissions(requiredPermissions(), 1)
     }
 
     private fun requiredPermissions(): Array<String> = buildList {
@@ -52,8 +55,10 @@ class ExperimentActivity : Activity() {
         checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
     }
 
+    private fun canNotify() = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+
     private fun register(prearmed: Boolean) {
-        if (!hasPermissions()) { status.text = "Grant test permissions first"; return }
+        if (!hasPermissions() || !canNotify()) { status.text = "Grant test permissions and enable notifications first"; return }
         val availability = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this)
         Log.i(TAG, "Play Services availability=$availability")
         if (availability != 0) { status.text = "Play Services unavailable: $availability"; return }
@@ -68,10 +73,11 @@ class ExperimentActivity : Activity() {
         try {
             ActivityRecognition.getClient(this).requestActivityTransitionUpdates(request, callback(this))
             .addOnSuccessListener {
+                TransitionReceiver.cutoffNanos = SystemClock.elapsedRealtimeNanos()
                 TransitionReceiver.alertOnNextEvent = true
                 TransitionReceiver.prearmed = prearmed
-                status.text = "Registered REAL transitions (session service=$prearmed)"
-                record(this, "REAL registration success sessionService=$prearmed")
+                status.text = "Registered. Lock the screen before walking."
+                record(this, "REAL registration success sessionService=$prearmed cutoff=${TransitionReceiver.cutoffNanos}")
             }.addOnFailureListener {
                 status.text = "Registration failed: ${it.message}"
                 if (prearmed) stopService(Intent(this, ExperimentAlertService::class.java))
@@ -85,7 +91,7 @@ class ExperimentActivity : Activity() {
     }
 
     private fun startControlledAlert() {
-        if (!hasPermissions()) { status.text = "Grant test permissions first"; return }
+        if (!hasPermissions() || !canNotify()) { status.text = "Grant test permissions and enable notifications first"; return }
         status.text = "CONTROLLED alert scheduled in 15 seconds; lock the screen now"
         startForegroundService(Intent(this, ExperimentAlertService::class.java).setAction("CONTROLLED"))
     }

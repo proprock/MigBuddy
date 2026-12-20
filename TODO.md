@@ -28,7 +28,7 @@ Run the relevant checks from WD-001 and review the diff before closing a ticket.
 
   **Verify** record OS version, observed callbacks, playback, Stop and any restrictions in a short technical note. A foreground-only success does not establish background delivery. If Android blocks the proposed path, resolve the lifecycle design before building the dependent adapters. Do not add polling or bypass system policy.
 
-  **Progress:** [platform experiment notes](docs/platform-experiment.md) record Pixel 10 Pro (Android 17 / API 37) results. Controlled foreground-initiated service started playback with the screen off. A real background transition started a service and vibration, but audio focus was denied. A revised user-initiated monitoring service with `specialUse` and `mediaPlayback` phases was installed for a second hardware trial. Its results, notification Stop verification and temporary experiment cleanup remain pending.
+  **Progress:** [platform experiment notes](docs/platform-experiment.md) record Pixel 10 Pro (Android 17 / API 37) results. Controlled foreground-initiated service started playback with the screen off. A real background transition started a service and vibration, but audio focus was denied. A revised user-initiated monitoring service with `specialUse` and `mediaPlayback` phases was installed for a second hardware trial. A fresh locked-screen WALKING ENTER reached the prearmed service; audio focus, ringtone, vibration and in-app Stop succeeded. Notification Stop verification and temporary experiment cleanup remain pending.
 
 ## 2. Make session behavior deterministic
 
