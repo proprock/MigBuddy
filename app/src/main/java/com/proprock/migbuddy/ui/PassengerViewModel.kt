@@ -5,6 +5,8 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.proprock.migbuddy.alarms.AndroidAlarmCatalog
+import com.proprock.migbuddy.prerequisites.AndroidPrerequisiteChecker
+import com.proprock.migbuddy.prerequisites.PermissionResponse
 import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.settings.alarmSettingsRepository
 import kotlinx.coroutines.launch
@@ -14,9 +16,11 @@ class PassengerViewModel(application: Application) : AndroidViewModel(applicatio
     private val controller = PassengerController(
         repository = alarmSettingsRepository(application),
         catalog = AndroidAlarmCatalog(application),
+        prerequisites = AndroidPrerequisiteChecker(application),
         clock = MonotonicClock { SystemClock.elapsedRealtimeNanos() },
     )
     val state = controller.state
+    val permissionRequest = controller.permissionRequest
 
     init {
         load()
@@ -30,6 +34,12 @@ class PassengerViewModel(application: Application) : AndroidViewModel(applicatio
         primaryAction()
         runCountdown()
     }
+    fun permissionRequestLaunched() = controller.permissionRequestLaunched()
+    fun permissionsAnswered(response: PermissionResponse) = run {
+        permissionsAnswered(response)
+        runCountdown()
+    }
+    fun refreshPrerequisites() = controller.refreshPrerequisites()
 
     private fun run(action: suspend PassengerController.() -> Unit) {
         viewModelScope.launch { controller.action() }

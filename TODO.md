@@ -34,6 +34,10 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
   **Verify** fake each denial, permanent denial, cancelled prompt, unavailable services, duplicate permission result and successful retry. No rejected path starts a countdown or subscription. Test first-run prompts on the supported OS versions where behavior differs.
 
+  **Progress:** implemented, with every case above covered by `PassengerPrerequisitesTest` (13 tests, 81 cumulative) and `PassengerScreenTest`. Real prompts were checked on API 32 and API 37 emulators: denial, permanent denial, settings recovery, grant and countdown. On API 37 also a theme change during the prompt, notifications denied alone, and disabled Play Services with its repair dialog. On the physical Pixel 10 Pro (API 37) the granted path reached the countdown. Lint reports 0 errors; `InvalidFragmentVersionForActivityResult` is suppressed in `MainActivity`, which is not a `FragmentActivity`.
+
+  **Remaining:** check the first-run prompt on API 29, where the system dialog offers “Deny & don’t ask again”. This needs an API 29 system image or device.
+
 ## 4. Run one session across Android components
 
 - [ ] **WD-012 — Build the activity transition adapter** (SPEC §§2.3, 2.5, AC 3–6, 10)

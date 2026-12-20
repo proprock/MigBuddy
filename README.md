@@ -29,7 +29,7 @@ To install, open and execute instrumentation tests on an authorized Android devi
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-The launcher opens the passenger screen. Detection is not connected yet: after the countdown the app returns to Inactive and reports that monitoring is unavailable. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
+The launcher opens the passenger screen. Watch my back checks Google Play services, the physical activity and notification permissions, and notification settings before the countdown. Detection is not connected yet: after the countdown the app returns to Inactive and reports that monitoring is unavailable. Debug and release source sets are reserved for variant-specific code in subsequent tickets. The release APK produced by the baseline is unsigned.
 
 Toolchain reference: [AGP 9.2 compatibility](https://developer.android.com/build/releases/agp-9-2-0-release-notes).
 

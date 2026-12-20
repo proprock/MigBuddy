@@ -2,6 +2,11 @@ package com.proprock.migbuddy.ui
 
 import com.proprock.migbuddy.alarms.AlarmCatalog
 import com.proprock.migbuddy.alarms.AlarmCatalogResult
+import com.proprock.migbuddy.prerequisites.PermissionResponse
+import com.proprock.migbuddy.prerequisites.PrerequisiteChecker
+import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
+import com.proprock.migbuddy.prerequisites.RequiredPermission
+import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.session.SessionCommand
@@ -21,11 +26,17 @@ private const val COUNTDOWN_POLL_MILLIS = 100L
 class PassengerController(
     private val repository: AlarmSettingsRepository,
     private val catalog: AlarmCatalog,
+    private val prerequisites: PrerequisiteChecker,
     clock: MonotonicClock,
 ) {
     private val machine = SessionMachine(clock)
     private val mutableState = MutableStateFlow(PassengerScreenState())
     val state = mutableState.asStateFlow()
+    private val mutablePermissionRequest = MutableStateFlow<Set<RequiredPermission>?>(null)
+
+    /** Non-null until the activity reports that it launched the system prompt. */
+    val permissionRequest = mutablePermissionRequest.asStateFlow()
+    private var awaitingPermissions = false
 
     suspend fun load() {
         if (state.value.busy || machine.state != SessionState.Idle) return
@@ -70,9 +81,61 @@ class PassengerController(
         mutableState.value = state.value.copy(busy = true, notice = null)
         val refreshed = catalog.load()
         mutableState.value = state.value.copy(catalog = refreshed, busy = false)
-        if (state.value.canActivate) {
-            val choices = state.value.choices ?: return
-            dispatch(SessionInput.Start(choices, 10_000_000_000L))
+        if (!state.value.canActivate) return
+        val status = prerequisites.check()
+        if (status.services == ServicesStatus.AVAILABLE && status.missingPermissions.isNotEmpty()) {
+            awaitingPermissions = true
+            mutableState.value = state.value.copy(busy = true)
+            mutablePermissionRequest.value = status.missingPermissions
+            return
+        }
+        startIfReady(status, response = null)
+    }
+
+    fun permissionRequestLaunched() {
+        mutablePermissionRequest.value = null
+    }
+
+    /** Ignores duplicate results and results of a request made by an earlier process. */
+    fun permissionsAnswered(response: PermissionResponse) {
+        if (!awaitingPermissions) return
+        awaitingPermissions = false
+        mutableState.value = state.value.copy(busy = false)
+        startIfReady(prerequisites.check(), response)
+    }
+
+    /** Call when the user returns, possibly from system settings. */
+    fun refreshPrerequisites() {
+        if (state.value.notice?.prerequisite == true && problem(prerequisites.check(), null) == null) {
+            mutableState.value = state.value.copy(notice = null)
+        }
+    }
+
+    private fun startIfReady(status: PrerequisiteStatus, response: PermissionResponse?) {
+        val problem = problem(status, response)
+        if (problem != null) {
+            mutableState.value = state.value.copy(notice = problem)
+            return
+        }
+        val choices = state.value.choices ?: return
+        dispatch(SessionInput.Start(choices, 10_000_000_000L))
+    }
+
+    private fun problem(status: PrerequisiteStatus, response: PermissionResponse?): PassengerNotice? {
+        val missing = status.missingPermissions
+        val blocked = (response as? PermissionResponse.Answered)?.permanentlyDenied.orEmpty()
+        return when {
+            status.services == ServicesStatus.RECOVERABLE -> PassengerNotice.SERVICES_RECOVERABLE
+            status.services == ServicesStatus.UNAVAILABLE -> PassengerNotice.SERVICES_UNAVAILABLE
+            missing.isNotEmpty() && response == PermissionResponse.Cancelled -> PassengerNotice.PERMISSION_REQUEST_CANCELLED
+            RequiredPermission.ACTIVITY_RECOGNITION in missing ->
+                if (RequiredPermission.ACTIVITY_RECOGNITION in blocked) PassengerNotice.ACTIVITY_BLOCKED
+                else PassengerNotice.ACTIVITY_DENIED
+            RequiredPermission.NOTIFICATIONS in missing ->
+                if (RequiredPermission.NOTIFICATIONS in blocked) PassengerNotice.NOTIFICATIONS_BLOCKED
+                else PassengerNotice.NOTIFICATIONS_DENIED
+            !status.notificationsVisible -> PassengerNotice.NOTIFICATIONS_BLOCKED
+            else -> null
         }
     }
 

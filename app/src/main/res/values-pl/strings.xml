@@ -23,4 +23,13 @@
     <string name="catalog_failed">Nie można wczytać listy alarmów. Spróbuj ponownie lub wyłącz dźwięk i włącz wibracje.</string>
     <string name="monitoring_unavailable">Monitorowanie jest niedostępne w tej wersji.</string>
     <string name="retry">Spróbuj ponownie</string>
+    <string name="permission_request_cancelled">Prośba o uprawnienia została przerwana. Naciśnij „Czuwaj nade mną”, aby spróbować ponownie.</string>
+    <string name="activity_denied">MigBuddy potrzebuje dostępu do aktywności fizycznej, aby wykryć, że wysiadasz. Naciśnij „Czuwaj nade mną” i zezwól na dostęp.</string>
+    <string name="activity_blocked">Dostęp do aktywności fizycznej jest wyłączony. Otwórz ustawienia i zezwól na uprawnienie „Aktywność fizyczna”.</string>
+    <string name="notifications_denied">MigBuddy potrzebuje powiadomień, aby pokazywać monitorowanie i przypomnienie. Naciśnij „Czuwaj nade mną” i zezwól na nie.</string>
+    <string name="notifications_blocked">Powiadomienia MigBuddy są wyłączone. Otwórz ustawienia i zezwól na wszystkie powiadomienia.</string>
+    <string name="services_recoverable">Usługi Google Play wymagają uwagi, zanim rozpocznie się monitorowanie.</string>
+    <string name="services_unavailable">Usługi Google Play są niedostępne na tym urządzeniu, więc MigBuddy nie może wykryć Twojego ruchu.</string>
+    <string name="open_settings">Otwórz ustawienia</string>
+    <string name="fix_play_services">Napraw Usługi Google Play</string>
 </resources>

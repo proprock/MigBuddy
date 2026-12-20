@@ -189,6 +189,30 @@ class PassengerScreenTest {
         }
     }
 
+    @Test fun prerequisiteNoticesExplainAndOfferTheirRecovery() {
+        val state = mutableStateOf(idle)
+        val recovered = mutableListOf<Recovery>()
+        rule.setContent { MigBuddyTheme { PassengerScreen(state.value, {}, {}, {}, {}, onRecover = { recovered.add(it) }) } }
+        val expected = listOf(
+            Triple(PassengerNotice.PERMISSION_REQUEST_CANCELLED, "permission request was interrupted", null),
+            Triple(PassengerNotice.ACTIVITY_DENIED, "needs the physical activity permission", null),
+            Triple(PassengerNotice.ACTIVITY_BLOCKED, "Physical activity access is turned off", "Open settings"),
+            Triple(PassengerNotice.NOTIFICATIONS_DENIED, "needs notifications", null),
+            Triple(PassengerNotice.NOTIFICATIONS_BLOCKED, "notifications are turned off", "Open settings"),
+            Triple(PassengerNotice.SERVICES_RECOVERABLE, "needs attention", "Fix Google Play services"),
+            Triple(PassengerNotice.SERVICES_UNAVAILABLE, "unavailable on this device", null),
+        )
+        for ((notice, message, action) in expected) {
+            rule.runOnIdle { state.value = idle.copy(notice = notice) }
+            rule.onNodeWithText(message, substring = true).performScrollTo().assertIsDisplayed()
+            rule.onNodeWithTag("primary_action").assertIsEnabled()
+            if (action != null) rule.onNodeWithText(action).performScrollTo().performClick()
+        }
+        rule.runOnIdle {
+            assertEquals(listOf(Recovery.APP_SETTINGS, Recovery.NOTIFICATION_SETTINGS, Recovery.PLAY_SERVICES), recovered)
+        }
+    }
+
     private fun assertEverythingDisabled() {
         for (tag in listOf("sound_alarm", "alarm_selector", "vibration", "primary_action")) {
             rule.onNodeWithTag(tag).assertIsNotEnabled()

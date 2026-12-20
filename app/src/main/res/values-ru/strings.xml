@@ -23,4 +23,13 @@
     <string name="catalog_failed">Не удалось загрузить список сигналов. Повторите попытку или выключите звук и включите вибрацию.</string>
     <string name="monitoring_unavailable">Отслеживание недоступно в этой сборке.</string>
     <string name="retry">Повторить попытку</string>
+    <string name="permission_request_cancelled">Запрос разрешений был прерван. Нажмите «Следи за мной», чтобы повторить.</string>
+    <string name="activity_denied">MigBuddy нужен доступ к физической активности, чтобы заметить, что вы вышли из транспорта. Нажмите «Следи за мной» и разрешите доступ.</string>
+    <string name="activity_blocked">Доступ к физической активности отключён. Откройте настройки и разрешите доступ к физической активности.</string>
+    <string name="notifications_denied">MigBuddy нужны уведомления, чтобы показывать отслеживание и напоминание. Нажмите «Следи за мной» и разрешите их.</string>
+    <string name="notifications_blocked">Уведомления MigBuddy отключены. Откройте настройки и разрешите все уведомления.</string>
+    <string name="services_recoverable">Чтобы начать отслеживание, нужно устранить проблему с сервисами Google Play.</string>
+    <string name="services_unavailable">Сервисы Google Play недоступны на этом устройстве, поэтому MigBuddy не может отслеживать движение.</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="fix_play_services">Исправить сервисы Google Play</string>
 </resources>

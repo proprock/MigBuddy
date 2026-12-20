@@ -71,6 +71,7 @@ fun PassengerScreen(
     onAlarmSelected: (String?) -> Unit,
     onPrimaryAction: () -> Unit,
     onRetry: () -> Unit = {},
+    onRecover: (Recovery) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
@@ -92,7 +93,7 @@ fun PassengerScreen(
                 StatusCard(state.session)
                 DashedDivider()
                 AlertPreferences(state, onSoundChanged, onVibrationChanged, onAlarmSelected)
-                Messages(state, onRetry)
+                Messages(state, onRetry, onRecover)
             }
         }
         PrimaryActionPanel(state, onPrimaryAction)
@@ -134,7 +135,7 @@ private fun AlertPreferences(
 }
 
 @Composable
-private fun Messages(state: PassengerScreenState, onRetry: () -> Unit) {
+private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover: (Recovery) -> Unit) {
     val settings = state.choices
     val notice = state.notice
     if (settings == null && notice != PassengerNotice.SETTINGS_READ_FAILED) {
@@ -153,14 +154,31 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit) {
         PassengerNotice.SETTINGS_READ_FAILED -> R.string.settings_read_failed
         PassengerNotice.SETTINGS_WRITE_FAILED -> R.string.settings_write_failed
         PassengerNotice.MONITORING_UNAVAILABLE -> R.string.monitoring_unavailable
+        PassengerNotice.PERMISSION_REQUEST_CANCELLED -> R.string.permission_request_cancelled
+        PassengerNotice.ACTIVITY_DENIED -> R.string.activity_denied
+        PassengerNotice.ACTIVITY_BLOCKED -> R.string.activity_blocked
+        PassengerNotice.NOTIFICATIONS_DENIED -> R.string.notifications_denied
+        PassengerNotice.NOTIFICATIONS_BLOCKED -> R.string.notifications_blocked
+        PassengerNotice.SERVICES_RECOVERABLE -> R.string.services_recoverable
+        PassengerNotice.SERVICES_UNAVAILABLE -> R.string.services_unavailable
     })
+    notice?.recovery?.let { recovery ->
+        SecondaryButton(if (recovery == Recovery.PLAY_SERVICES) R.string.fix_play_services else R.string.open_settings) {
+            onRecover(recovery)
+        }
+    }
     if (state.session == SessionState.Idle && !state.busy &&
         (notice == PassengerNotice.SETTINGS_READ_FAILED || state.catalog is AlarmCatalogResult.Failed)) {
-        OutlinedButton(
-            onClick = onRetry,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
-        ) { Text(stringResource(R.string.retry)) }
+        SecondaryButton(R.string.retry, onRetry)
     }
+}
+
+@Composable
+private fun SecondaryButton(label: Int, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+    ) { Text(stringResource(label)) }
 }
 
 /** Stays outside the scrolling content so activation and Stop are always visible. */

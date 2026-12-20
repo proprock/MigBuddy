@@ -8,6 +8,10 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.proprock.migbuddy.prerequisites.RequiredPermission
+import com.proprock.migbuddy.prerequisites.manifestName
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -15,6 +19,13 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class MainActivityTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    @Before fun grantPermissions() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        for (permission in RequiredPermission.entries.mapNotNull { it.manifestName }) {
+            instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, permission)
+        }
+    }
 
     @Test fun liveCountdownSurvivesRecreationAndCanBeCancelled() {
         val button = hasTestTag("primary_action")

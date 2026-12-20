@@ -6,7 +6,21 @@ import com.proprock.migbuddy.alarms.resolveAlarm
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.SessionState
 
-enum class PassengerNotice { SETTINGS_READ_FAILED, SETTINGS_WRITE_FAILED, MONITORING_UNAVAILABLE }
+enum class Recovery { APP_SETTINGS, NOTIFICATION_SETTINGS, PLAY_SERVICES }
+
+/** Notices with [prerequisite] set disappear once the platform reports that everything is ready. */
+enum class PassengerNotice(val prerequisite: Boolean = false, val recovery: Recovery? = null) {
+    SETTINGS_READ_FAILED,
+    SETTINGS_WRITE_FAILED,
+    MONITORING_UNAVAILABLE,
+    PERMISSION_REQUEST_CANCELLED(prerequisite = true),
+    ACTIVITY_DENIED(prerequisite = true),
+    ACTIVITY_BLOCKED(prerequisite = true, recovery = Recovery.APP_SETTINGS),
+    NOTIFICATIONS_DENIED(prerequisite = true),
+    NOTIFICATIONS_BLOCKED(prerequisite = true, recovery = Recovery.NOTIFICATION_SETTINGS),
+    SERVICES_RECOVERABLE(prerequisite = true, recovery = Recovery.PLAY_SERVICES),
+    SERVICES_UNAVAILABLE(prerequisite = true),
+}
 
 data class PassengerScreenState(
     val choices: AlertChoices? = null,

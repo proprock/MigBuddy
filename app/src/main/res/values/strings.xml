@@ -24,4 +24,13 @@
     <string name="catalog_failed">Unable to list system alarms. Try again or disable sound and enable vibration.</string>
     <string name="monitoring_unavailable">Monitoring is unavailable in this build.</string>
     <string name="retry">Try again</string>
+    <string name="permission_request_cancelled">The permission request was interrupted. Tap Watch my back to try again.</string>
+    <string name="activity_denied">MigBuddy needs the physical activity permission to notice when you leave transport. Tap Watch my back and allow it.</string>
+    <string name="activity_blocked">Physical activity access is turned off. Open settings and allow the Physical activity permission.</string>
+    <string name="notifications_denied">MigBuddy needs notifications to show monitoring and the reminder. Tap Watch my back and allow them.</string>
+    <string name="notifications_blocked">MigBuddy notifications are turned off. Open settings and allow all of them.</string>
+    <string name="services_recoverable">Google Play services needs attention before monitoring can start.</string>
+    <string name="services_unavailable">Google Play services is unavailable on this device, so MigBuddy cannot detect your movement.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="fix_play_services">Fix Google Play services</string>
 </resources>

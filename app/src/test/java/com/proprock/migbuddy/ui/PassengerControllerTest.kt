@@ -3,6 +3,8 @@ package com.proprock.migbuddy.ui
 import com.proprock.migbuddy.alarms.AlarmCatalog
 import com.proprock.migbuddy.alarms.AlarmCatalogResult
 import com.proprock.migbuddy.alarms.AlarmOption
+import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
+import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.session.SessionState
@@ -34,8 +36,13 @@ class PassengerControllerTest {
         val repository = Repository()
         val catalog = Catalog()
         var now = 0L
-        val controller = PassengerController(repository, catalog, MonotonicClock { now })
+        var prerequisites = READY
+        val controller = PassengerController(repository, catalog, { prerequisites }, MonotonicClock { now })
         val screen get() = controller.state.value
+    }
+
+    private companion object {
+        val READY = PrerequisiteStatus(ServicesStatus.AVAILABLE, emptySet(), notificationsVisible = true)
     }
 
     @Test fun initialLoadUsesDefaultSettingsAndCatalog() = runBlocking {
