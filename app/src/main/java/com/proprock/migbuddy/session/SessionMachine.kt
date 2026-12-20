@@ -1,6 +1,7 @@
 package com.proprock.migbuddy.session
 
 import java.util.UUID
+import kotlin.math.abs
 
 private const val NANOS_PER_SECOND = 1_000_000_000L
 private const val COUNTDOWN_SECONDS = 5
@@ -21,7 +22,7 @@ class SessionMachine(private val clock: MonotonicClock) {
         is SessionInput.RegistrationSucceeded -> registrationSucceeded(input.token)
         is SessionInput.RegistrationFailed -> registrationFailed(input)
         is SessionInput.Failure -> stop(input.token, SessionIssue.PlatformFailure(input.reason))
-        is SessionInput.Transitions -> SessionUpdate(state)
+        is SessionInput.Transitions -> transitions(input)
     }
 
     private fun start(input: SessionInput.Start): SessionUpdate {
@@ -69,6 +70,40 @@ class SessionMachine(private val clock: MonotonicClock) {
         if (registering?.session?.token != input.token) return SessionUpdate(state)
         return change(SessionState.Idle, issue = SessionIssue.RegistrationFailed(input.reason))
     }
+
+    private fun transitions(input: SessionInput.Transitions): SessionUpdate {
+        val monitoring = state as? SessionState.Monitoring ?: return SessionUpdate(state)
+        if (monitoring.session.token != input.token) return SessionUpdate(state)
+
+        var evidence = monitoring.evidence
+        for (event in input.events.sortedBy { it.eventTimeNanos }) {
+            val time = event.eventTimeNanos
+            if (time < monitoring.startedAtNanos || time > input.receivedAtNanos) continue
+            val window = monitoring.session.windowNanos
+            when (event.kind) {
+                TransitionKind.VEHICLE_EXIT -> {
+                    val partner = closestMatch(evidence.walkingEnterTimes, time, window)
+                    if (partner != null) {
+                        return change(SessionState.Alerting(monitoring.session, MatchedTransitions(time, partner)))
+                    }
+                    evidence = evidence.copy(vehicleExitTimes = evidence.vehicleExitTimes + time)
+                }
+                TransitionKind.WALKING_ENTER -> {
+                    val partner = closestMatch(evidence.vehicleExitTimes, time, window)
+                    if (partner != null) {
+                        return change(SessionState.Alerting(monitoring.session, MatchedTransitions(partner, time)))
+                    }
+                    evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
+                }
+                TransitionKind.VEHICLE_ENTER, TransitionKind.OTHER -> Unit
+            }
+        }
+        return change(monitoring.copy(evidence = evidence))
+    }
+
+    private fun closestMatch(candidates: Set<Long>, time: Long, windowNanos: Long): Long? = candidates
+        .filter { abs(it - time) <= windowNanos }
+        .minWithOrNull(compareBy<Long> { abs(it - time) }.thenBy { it })
 
     private fun stop(token: SessionToken?, issue: SessionIssue? = null): SessionUpdate {
         val current = state

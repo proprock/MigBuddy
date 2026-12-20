@@ -28,8 +28,10 @@ sealed interface SessionState {
         val startedAtNanos: Long,
         val evidence: PendingEvidence = PendingEvidence(),
     ) : SessionState
-    data class Alerting(val session: ActiveSession) : SessionState
+    data class Alerting(val session: ActiveSession, val match: MatchedTransitions) : SessionState
 }
+
+data class MatchedTransitions(val vehicleExitNanos: Long, val walkingEnterNanos: Long)
 
 enum class TransitionKind { VEHICLE_EXIT, WALKING_ENTER, VEHICLE_ENTER, OTHER }
 data class TransitionEvent(val kind: TransitionKind, val eventTimeNanos: Long)

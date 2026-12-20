@@ -24,12 +24,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
-- [ ] **WD-005 — Correlate transitions using event time** (SPEC §2.3, AC 4, 5, 11)
-
-  **Needs** WD-004. Accept only current-session events at or after the cutoff while Monitoring. Process each batch in event-time order. Record IN_VEHICLE EXIT and WALKING ENTER independently. Compare their absolute timestamp difference with the session window. Use an inclusive boundary as the proposed interpretation of “within”. No prior vehicle ENTER is required.
-
-  **Verify** with a 10 s window, EXIT at +2 s and WALKING at +12 s match even when received together at +40 s. Reverse the order. Test one time unit outside the window, either event alone, unrelated activity, pre-activation events, a prior token and two events received together but far apart in event time.
-
 - [ ] **WD-006 — Expire evidence and handle resumed travel** (SPEC §2.3, AC 5, 6, 11)
 
   **Needs** WD-005. Establish the ordering guarantees across callbacks from the platform references. Expire evidence only when later event times or a documented delivery bound rule out a valid partner. Never discard an entire delayed batch based on receipt time. If delivery can reorder events, document the retention policy and its limits and test it across batches.

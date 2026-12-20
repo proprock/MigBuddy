@@ -43,3 +43,11 @@
   **Verify** advance fake time to 4.999 s and 5 s. Test a delayed tick, repeated expiry, cancellation at each stage, failure, late success after Stop and reactivation with a fresh token. No path reports Monitoring before success.
 
   **Evidence:** `SessionActivationTest` (11 tests, 15 cumulative). All 11 assertions failed before implementation, then passed with the full build, unit and lint matrix. A registration in flight survives cancellation only as a token awaiting its result; late success emits cleanup for that token only.
+
+- [x] **WD-005 — Correlate transitions using event time** (SPEC §2.3, AC 4, 5, 11)
+
+  **Needs** WD-004. Accept only current-session events at or after the cutoff while Monitoring. Process each batch in event-time order. Record IN_VEHICLE EXIT and WALKING ENTER independently. Compare their absolute timestamp difference with the session window. Use an inclusive boundary as the proposed interpretation of “within”. No prior vehicle ENTER is required.
+
+  **Verify** with a 10 s window, EXIT at +2 s and WALKING at +12 s match even when received together at +40 s. Reverse the order. Test one time unit outside the window, either event alone, unrelated activity, pre-activation events, a prior token and two events received together but far apart in event time.
+
+  **Evidence:** `SessionCorrelationTest` (11 tests, 26 cumulative). Six positive/evidence assertions failed before the implementation, then all passed. Both event orders, inclusive boundary, delayed and unordered batches, cutoff, old token, unrelated and impossible future timestamps passed the full build/test/lint matrix. Alerting records the matched timestamps; platform effects are added by WD-007.
