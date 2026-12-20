@@ -9,7 +9,6 @@ import com.proprock.migbuddy.prerequisites.RequiredPermission.ACTIVITY_RECOGNITI
 import com.proprock.migbuddy.prerequisites.RequiredPermission.NOTIFICATIONS
 import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
-import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.settings.AlarmSettingsRepository
 import com.proprock.migbuddy.settings.SettingsLoadResult
@@ -25,13 +24,14 @@ class PassengerPrerequisitesTest {
     }
 
     private class Fixture(var status: PrerequisiteStatus) {
+        val session = FakeSessionPort()
         val controller = PassengerController(
             Repository,
             { AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null))) },
             { status },
-            MonotonicClock { 0L },
+            session,
         )
-        val screen get() = controller.state.value
+        val screen get() = controller.screen()
         val countingDown get() = screen.session is SessionState.Countdown
 
         suspend fun press() {

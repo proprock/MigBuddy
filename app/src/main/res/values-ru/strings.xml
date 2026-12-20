@@ -22,7 +22,6 @@
     <string name="default_alarm_unavailable">Системный сигнал по умолчанию пока недоступен. Повторите попытку чуть позже, выберите другой сигнал или выключите звук и включите вибрацию.</string>
     <string name="no_usable_alarm">Нет доступных сигналов. Выключите звук и включите вибрацию.</string>
     <string name="catalog_failed">Не удалось загрузить список сигналов. Повторите попытку или выключите звук и включите вибрацию.</string>
-    <string name="monitoring_unavailable">Отслеживание недоступно в этой сборке.</string>
     <string name="retry">Повторить попытку</string>
     <string name="permission_request_cancelled">Запрос разрешений был прерван. Нажмите «Следи за мной», чтобы повторить.</string>
     <string name="activity_denied">MigBuddy нужен доступ к физической активности, чтобы заметить, что вы вышли из транспорта. Нажмите «Следи за мной» и разрешите доступ.</string>
@@ -33,4 +32,9 @@
     <string name="services_unavailable">Сервисы Google Play недоступны на этом устройстве, поэтому MigBuddy не может отслеживать движение.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="fix_play_services">Исправить сервисы Google Play</string>
+    <string name="registration_failed">MigBuddy не удалось запустить распознавание активности. Повторите попытку.</string>
+    <string name="session_failed">Android остановил отслеживание до его начала. Повторите попытку при открытом MigBuddy.</string>
+    <string name="cleanup_failed">MigBuddy не удалось отменить распознавание активности для прошлой сессии. Приложение повторит попытку при следующем запуске отслеживания.</string>
+    <string name="channel_session">Отслеживание</string>
+    <string name="notification_session">Ожидаю окончания поездки</string>
 </resources>

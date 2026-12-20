@@ -6,7 +6,8 @@ import com.proprock.migbuddy.alarms.AlarmOption
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
 import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
-import com.proprock.migbuddy.session.MonotonicClock
+import com.proprock.migbuddy.coordinator.ReportedIssue
+import com.proprock.migbuddy.session.SessionIssue
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.settings.AlarmSettingsRepository
 import com.proprock.migbuddy.settings.SettingsLoadResult
@@ -36,10 +37,10 @@ class PassengerControllerTest {
     private class Fixture {
         val repository = Repository()
         val catalog = Catalog()
-        var now = 0L
         var prerequisites = READY
-        val controller = PassengerController(repository, catalog, { prerequisites }, MonotonicClock { now })
-        val screen get() = controller.state.value
+        val session = FakeSessionPort()
+        val controller = PassengerController(repository, catalog, { prerequisites }, session)
+        val screen get() = controller.screen()
     }
 
     private companion object {
@@ -98,59 +99,6 @@ class PassengerControllerTest {
         assertEquals("alarm:a", f.screen.choices?.soundReference)
     }
 
-    @Test fun startsAndCancelsCountdownWithSettingsLocked() = runBlocking {
-        val f = Fixture()
-        f.controller.load()
-        f.controller.primaryAction()
-        assertEquals(5, (f.screen.session as SessionState.Countdown).remainingSeconds)
-        f.controller.changeSound(false)
-        assertTrue(f.screen.choices!!.sound)
-        f.now = 1_000_000_000L
-        f.controller.tick()
-        assertEquals(4, (f.screen.session as SessionState.Countdown).remainingSeconds)
-        f.controller.primaryAction()
-        assertEquals(SessionState.Idle, f.screen.session)
-    }
-
-    @Test fun countdownDoesNotReportMonitoringWithoutRealAdapter() = runBlocking {
-        val f = Fixture()
-        f.controller.load()
-        f.controller.primaryAction()
-        f.now = 5_000_000_000L
-        f.controller.tick()
-        assertEquals(SessionState.Idle, f.screen.session)
-        assertEquals(PassengerNotice.MONITORING_UNAVAILABLE, f.screen.notice)
-    }
-
-    @Test fun runningCountdownShowsEverySecondThenEnds() = runBlocking {
-        val f = Fixture()
-        f.controller.load()
-        f.controller.primaryAction()
-        val shown = mutableListOf<Int>()
-        f.controller.runCountdown { millis ->
-            (f.screen.session as? SessionState.Countdown)?.let { shown.add(it.remainingSeconds) }
-            f.now += millis * 1_000_000L
-        }
-        assertEquals(listOf(5, 4, 3, 2, 1), shown.distinct())
-        assertEquals(5_000_000_000L, f.now)
-        assertEquals(SessionState.Idle, f.screen.session)
-    }
-
-    @Test fun cancelledCountdownRunnerLeavesRestartedCountdownAlone() = runBlocking {
-        val f = Fixture()
-        f.controller.load()
-        f.controller.primaryAction()
-        var pauses = 0
-        f.controller.runCountdown {
-            pauses++
-            f.controller.primaryAction()
-            f.controller.primaryAction()
-            f.now += 1_000_000_000L
-        }
-        assertEquals(1, pauses)
-        assertEquals(5, (f.screen.session as SessionState.Countdown).remainingSeconds)
-    }
-
     @Test fun defaultAlarmBecomingReadableIsFoundOnRefresh() = runBlocking {
         val f = Fixture()
         f.catalog.result = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null, available = false), AlarmOption("alarm:a", "Chime")))
@@ -160,6 +108,20 @@ class PassengerControllerTest {
         f.controller.refreshCatalog()
         assertTrue(f.screen.canActivate)
         assertEquals(null, f.screen.choices?.soundReference)
+    }
+
+
+    @Test fun startHandsChoicesToSessionAndLocksSettings() = runBlocking {
+        val f = Fixture()
+        f.controller.load()
+        f.controller.primaryAction()
+        assertEquals(listOf(AlertChoices(true, true, null)), f.session.starts)
+        assertTrue(f.screen.session is SessionState.Countdown)
+        f.controller.changeSound(false)
+        assertTrue(f.screen.choices!!.sound)
+        f.controller.primaryAction()
+        assertEquals(1, f.session.stops)
+        assertEquals(SessionState.Idle, f.screen.session)
     }
 
     @Test fun refreshSkipsUsableAlarmAndActiveSession() = runBlocking {
@@ -173,6 +135,23 @@ class PassengerControllerTest {
         val countdownLoads = f.catalog.loads
         f.controller.refreshCatalog()
         assertEquals(countdownLoads, f.catalog.loads)
-        assertTrue(f.screen.session is SessionState.Countdown)
+    }
+
+    @Test fun sessionIssueIsExplainedUntilTheNextAction() = runBlocking {
+        val f = Fixture()
+        f.controller.load()
+        f.session.view.value = f.session.view.value.copy(issue = ReportedIssue(1, SessionIssue.RegistrationFailed("API unavailable")))
+        assertEquals(PassengerNotice.REGISTRATION_FAILED, f.screen.notice)
+        f.controller.primaryAction()
+        f.session.stop()
+        assertEquals(null, f.screen.notice)
+        f.session.view.value = f.session.view.value.copy(issue = ReportedIssue(2, SessionIssue.PlatformFailure("refused")))
+        assertEquals(PassengerNotice.SESSION_FAILED, f.screen.notice)
+    }
+
+    @Test fun failedCleanupIsShown() {
+        val f = Fixture()
+        f.session.view.value = f.session.view.value.copy(cleanupFailed = true)
+        assertTrue(f.screen.cleanupFailed)
     }
 }

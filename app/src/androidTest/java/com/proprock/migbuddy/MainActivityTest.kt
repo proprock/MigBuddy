@@ -40,4 +40,16 @@ class MainActivityTest {
         rule.waitUntilAtLeastOneExists(button and hasText("Watch my back"), 2_000)
         rule.onNodeWithTag("status").assertTextContains("Inactive")
     }
+
+    /** Uses the real Play services registration; the app's alert outputs are placeholders until WD-016. */
+    @Test fun countdownRegistersMonitoringAndStopReturnsToIdle() {
+        val button = hasTestTag("primary_action")
+        val status = hasTestTag("status")
+        rule.waitUntilAtLeastOneExists(button and isEnabled(), 5_000)
+        rule.onNodeWithTag("primary_action").performClick()
+        rule.waitUntilAtLeastOneExists(status and hasText("Monitoring"), 20_000)
+        rule.onNodeWithTag("primary_action").assertTextContains("Stop").performClick()
+        rule.waitUntilAtLeastOneExists(status and hasText("Inactive"), 5_000)
+        rule.waitUntilAtLeastOneExists(button and hasText("Watch my back"), 2_000)
+    }
 }

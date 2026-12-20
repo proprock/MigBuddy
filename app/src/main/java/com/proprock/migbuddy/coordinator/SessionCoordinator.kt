@@ -1,0 +1,180 @@
+package com.proprock.migbuddy.coordinator
+
+import com.proprock.migbuddy.session.ActiveSession
+import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.session.MonotonicClock
+import com.proprock.migbuddy.session.SessionCommand
+import com.proprock.migbuddy.session.SessionInput
+import com.proprock.migbuddy.session.SessionIssue
+import com.proprock.migbuddy.session.SessionMachine
+import com.proprock.migbuddy.session.SessionState
+import com.proprock.migbuddy.session.SessionToken
+import com.proprock.migbuddy.transitions.TransitionReport
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+private const val NANOS_PER_MILLI = 1_000_000L
+private const val NANOS_PER_SECOND = 1_000_000_000L
+
+/** Initial experimental correlation window (SPEC §2.3); WD-026 decides the release value. */
+const val DEFAULT_WINDOW_NANOS = 10 * NANOS_PER_SECOND
+
+fun interface Cancellable { fun cancel() }
+
+fun interface Scheduler { fun schedule(delayMillis: Long, action: () -> Unit): Cancellable }
+
+interface TransitionPort {
+    fun register(token: SessionToken)
+    fun unregister(token: SessionToken)
+}
+
+/** The foreground service that keeps a session alive while the screen is not visible. */
+interface SessionService {
+    /** Must be called while the activating screen is visible. Throws when Android refuses the start. */
+    fun start()
+    fun switchToMediaPlayback()
+    fun stop()
+}
+
+interface AlertOutputs {
+    fun start(session: ActiveSession)
+    fun stop(token: SessionToken)
+}
+
+interface ReminderNotifications {
+    fun showReminder(token: SessionToken)
+    fun remove(token: SessionToken)
+}
+
+/** [serial] distinguishes repeated issues with equal content. */
+data class ReportedIssue(val serial: Long, val issue: SessionIssue)
+
+data class SessionView(
+    val state: SessionState = SessionState.Idle,
+    val issue: ReportedIssue? = null,
+    /** True while removal of an ended session's subscription has failed and not yet been retried successfully. */
+    val cleanupFailed: Boolean = false,
+)
+
+/** What the screen may do with a session; implemented by [SessionCoordinator]. */
+interface SessionPort {
+    val view: StateFlow<SessionView>
+    fun start(choices: AlertChoices)
+    fun stop()
+}
+
+/**
+ * Sole owner of the session state machine, its timers and its effects. Every input passes
+ * through one FIFO queue; callers must use a single thread (the main thread on Android).
+ * Inputs submitted while an earlier one is being processed run after it, in order.
+ */
+class SessionCoordinator(
+    private val clock: MonotonicClock,
+    private val scheduler: Scheduler,
+    private val transitions: TransitionPort,
+    private val service: SessionService,
+    private val outputs: AlertOutputs,
+    private val notifications: ReminderNotifications,
+    private val windowNanos: Long = DEFAULT_WINDOW_NANOS,
+) : SessionPort {
+    private val machine = SessionMachine(clock)
+    private val mutableView = MutableStateFlow(SessionView())
+    override val view: StateFlow<SessionView> = mutableView.asStateFlow()
+
+    private val queue = ArrayDeque<() -> Unit>()
+    private var draining = false
+    private var countdownTimer: Cancellable? = null
+    private var issueSerial = 0L
+    private val failedCleanup = mutableSetOf<SessionToken>()
+
+    override fun start(choices: AlertChoices) = submit {
+        failedCleanup.toList().forEach(transitions::unregister)
+        dispatch(SessionInput.Start(choices, windowNanos))
+    }
+
+    override fun stop() = submit { dispatch(SessionInput.Stop()) }
+
+    fun onTransitionReport(report: TransitionReport) = submit {
+        when (report) {
+            is TransitionReport.Registered -> dispatch(SessionInput.RegistrationSucceeded(report.token))
+            is TransitionReport.RegistrationFailed -> dispatch(SessionInput.RegistrationFailed(report.token, report.reason))
+            is TransitionReport.Batch -> dispatch(report.input)
+            is TransitionReport.Removed -> updateCleanup { remove(report.token) }
+            is TransitionReport.RemovalFailed -> updateCleanup { add(report.token) }
+            // Diagnostics record malformed deliveries in WD-018; they never change the session.
+            is TransitionReport.Malformed -> Unit
+        }
+    }
+
+    private fun submit(work: () -> Unit) {
+        queue.addLast(work)
+        if (draining) return
+        draining = true
+        try {
+            while (queue.isNotEmpty()) queue.removeFirst()()
+        } finally {
+            draining = false
+        }
+    }
+
+    private fun dispatch(input: SessionInput) {
+        val update = machine.dispatch(input)
+        val issue = update.issue?.let { ReportedIssue(++issueSerial, it) }
+        mutableView.value = view.value.copy(state = update.state, issue = issue ?: view.value.issue)
+        update.commands.forEach(::execute)
+    }
+
+    private fun execute(command: SessionCommand) {
+        when (command) {
+            is SessionCommand.ScheduleCountdown -> {
+                try {
+                    service.start()
+                } catch (refused: RuntimeException) {
+                    queue.addLast { dispatch(SessionInput.Failure(command.token, refused.message ?: refused.javaClass.simpleName)) }
+                    return
+                }
+                scheduleTick(command.token, command.deadlineNanos)
+            }
+            is SessionCommand.CancelCountdown -> cancelCountdown()
+            is SessionCommand.Register -> transitions.register(command.token)
+            is SessionCommand.Unregister -> transitions.unregister(command.token)
+            is SessionCommand.StartAlert -> {
+                if (command.session.choices.sound) service.switchToMediaPlayback()
+                notifications.showReminder(command.session.token)
+                outputs.start(command.session)
+            }
+            is SessionCommand.StopOutputs -> outputs.stop(command.token)
+            is SessionCommand.RemoveNotifications -> notifications.remove(command.token)
+            is SessionCommand.CancelSessionWork -> {
+                cancelCountdown()
+                service.stop()
+            }
+        }
+    }
+
+    /** Ticks at each whole second before the deadline, so the visible countdown stays aligned with it. */
+    private fun scheduleTick(token: SessionToken, deadlineNanos: Long) {
+        val remaining = (deadlineNanos - clock.nowNanos()).coerceAtLeast(0)
+        val untilNextSecond = remaining % NANOS_PER_SECOND
+        val delayNanos = if (untilNextSecond == 0L && remaining > 0) NANOS_PER_SECOND else untilNextSecond
+        countdownTimer = scheduler.schedule((delayNanos + NANOS_PER_MILLI - 1) / NANOS_PER_MILLI) {
+            submit {
+                countdownTimer = null
+                dispatch(SessionInput.Tick(token))
+                val countdown = machine.state as? SessionState.Countdown
+                if (countdown?.session?.token == token) scheduleTick(token, countdown.deadlineNanos)
+            }
+        }
+    }
+
+    private fun cancelCountdown() {
+        countdownTimer?.cancel()
+        countdownTimer = null
+    }
+
+    private fun updateCleanup(change: MutableSet<SessionToken>.() -> Unit) {
+        failedCleanup.change()
+        mutableView.value = view.value.copy(cleanupFailed = failedCleanup.isNotEmpty())
+    }
+}

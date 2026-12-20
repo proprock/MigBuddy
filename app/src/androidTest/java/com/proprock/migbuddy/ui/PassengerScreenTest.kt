@@ -192,7 +192,8 @@ class PassengerScreenTest {
         rule.setContent { MigBuddyTheme { PassengerScreen(state.value, {}, {}, {}, {}) } }
         for ((notice, message) in listOf(
             PassengerNotice.SETTINGS_WRITE_FAILED to "Unable to save preferences. Your previous choices are still selected. Try again.",
-            PassengerNotice.MONITORING_UNAVAILABLE to "Monitoring is unavailable in this build.",
+            PassengerNotice.REGISTRATION_FAILED to "MigBuddy could not start activity detection. Try again.",
+            PassengerNotice.SESSION_FAILED to "Android stopped monitoring before it could start. Try again with MigBuddy open.",
         )) {
             rule.runOnIdle { state.value = idle.copy(notice = notice) }
             rule.onNodeWithText(message).performScrollTo().assertIsDisplayed()

@@ -12,7 +12,8 @@ enum class Recovery { APP_SETTINGS, NOTIFICATION_SETTINGS, PLAY_SERVICES }
 enum class PassengerNotice(val prerequisite: Boolean = false, val recovery: Recovery? = null) {
     SETTINGS_READ_FAILED,
     SETTINGS_WRITE_FAILED,
-    MONITORING_UNAVAILABLE,
+    REGISTRATION_FAILED,
+    SESSION_FAILED,
     PERMISSION_REQUEST_CANCELLED(prerequisite = true),
     ACTIVITY_DENIED(prerequisite = true),
     ACTIVITY_BLOCKED(prerequisite = true, recovery = Recovery.APP_SETTINGS),
@@ -28,6 +29,7 @@ data class PassengerScreenState(
     val session: SessionState = SessionState.Idle,
     val busy: Boolean = false,
     val notice: PassengerNotice? = null,
+    val cleanupFailed: Boolean = false,
 ) {
     val preferencesEnabled: Boolean get() = choices != null && !busy && session == SessionState.Idle
     val alarmResolution: AlarmResolution?

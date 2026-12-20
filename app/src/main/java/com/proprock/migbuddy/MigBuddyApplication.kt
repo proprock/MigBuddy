@@ -1,0 +1,47 @@
+package com.proprock.migbuddy
+
+import android.app.Application
+import android.content.Context
+import android.os.Handler
+import android.os.SystemClock
+import android.util.Log
+import com.proprock.migbuddy.coordinator.AndroidSessionService
+import com.proprock.migbuddy.coordinator.HandlerScheduler
+import com.proprock.migbuddy.coordinator.LoggingAlertOutputs
+import com.proprock.migbuddy.coordinator.LoggingReminderNotifications
+import com.proprock.migbuddy.coordinator.SessionCoordinator
+import com.proprock.migbuddy.session.MonotonicClock
+import com.proprock.migbuddy.transitions.GmsTransitionClient
+import com.proprock.migbuddy.transitions.TransitionRegistrar
+import com.proprock.migbuddy.transitions.TransitionReports
+import com.proprock.migbuddy.transitions.transitionTarget
+
+private const val TAG = "MigBuddySession"
+
+class MigBuddyApplication : Application() {
+    lateinit var coordinator: SessionCoordinator
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        val main = Handler(mainLooper)
+        val registrar = TransitionRegistrar(GmsTransitionClient(this), { transitionTarget(this, it) }) { report ->
+            // Detailed, timestamped diagnostics replace this line in WD-018.
+            Log.i(TAG, "Subscription ${report::class.simpleName}")
+            coordinator.onTransitionReport(report)
+        }
+        coordinator = SessionCoordinator(
+            clock = MonotonicClock { SystemClock.elapsedRealtimeNanos() },
+            scheduler = HandlerScheduler(main),
+            transitions = registrar,
+            service = AndroidSessionService(this),
+            outputs = LoggingAlertOutputs,
+            notifications = LoggingReminderNotifications,
+        )
+        // Receivers run on the main thread, but posting keeps every input on the same ordered path.
+        TransitionReports.sink = { report -> main.post { coordinator.onTransitionReport(report) } }
+    }
+}
+
+val Context.sessionCoordinator: SessionCoordinator
+    get() = (applicationContext as MigBuddyApplication).coordinator

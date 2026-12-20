@@ -1,0 +1,256 @@
+package com.proprock.migbuddy.coordinator
+
+import com.proprock.migbuddy.session.ActiveSession
+import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.session.MonotonicClock
+import com.proprock.migbuddy.session.SessionInput
+import com.proprock.migbuddy.session.SessionIssue
+import com.proprock.migbuddy.session.SessionState
+import com.proprock.migbuddy.session.SessionToken
+import com.proprock.migbuddy.session.TransitionEvent
+import com.proprock.migbuddy.session.TransitionKind
+import com.proprock.migbuddy.transitions.TransitionReport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val SECOND = 1_000_000_000L
+
+class SessionCoordinatorTest {
+    private class FakeScheduler {
+        var nowNanos = 0L
+        private val tasks = mutableListOf<Pair<Long, () -> Unit>>()
+        val scheduler = Scheduler { delayMillis, action ->
+            val task = nowNanos + delayMillis * 1_000_000L to action
+            tasks += task
+            Cancellable { tasks.remove(task) }
+        }
+
+        fun advance(seconds: Long) {
+            val end = nowNanos + seconds * SECOND
+            while (true) {
+                val next = tasks.filter { it.first <= end }.minByOrNull { it.first } ?: break
+                tasks.remove(next)
+                nowNanos = next.first
+                next.second()
+            }
+            nowNanos = end
+        }
+
+        val pending get() = tasks.size
+    }
+
+    private class FakeTransitions : TransitionPort {
+        val registered = mutableListOf<SessionToken>()
+        val unregistered = mutableListOf<SessionToken>()
+        override fun register(token: SessionToken) { registered += token }
+        override fun unregister(token: SessionToken) { unregistered += token }
+        /** Requests minus removals, as the fake platform would see them. */
+        val active get() = registered.count() - unregistered.distinct().count { it in registered }
+    }
+
+    private class FakeService : SessionService {
+        val events = mutableListOf<String>()
+        var failure: RuntimeException? = null
+        override fun start() { failure?.let { throw it }; events += "start" }
+        override fun switchToMediaPlayback() { events += "media" }
+        override fun stop() { events += "stop" }
+    }
+
+    private class FakeOutputs : AlertOutputs {
+        val started = mutableListOf<ActiveSession>()
+        val stopped = mutableListOf<SessionToken>()
+        override fun start(session: ActiveSession) { started += session }
+        override fun stop(token: SessionToken) { stopped += token }
+    }
+
+    private class FakeNotifications : ReminderNotifications {
+        val shown = mutableListOf<SessionToken>()
+        val removed = mutableListOf<SessionToken>()
+        override fun showReminder(token: SessionToken) { shown += token }
+        override fun remove(token: SessionToken) { removed += token }
+    }
+
+    private val time = FakeScheduler()
+    private val transitions = FakeTransitions()
+    private val service = FakeService()
+    private val outputs = FakeOutputs()
+    private val notifications = FakeNotifications()
+    private val coordinator = SessionCoordinator(
+        MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
+    )
+    private val both = AlertChoices(sound = true, vibration = true, soundReference = null)
+    private val state get() = coordinator.view.value.state
+    private val token get() = transitions.registered.last()
+
+    private fun monitoring(choices: AlertChoices = both): SessionToken {
+        coordinator.start(choices)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.Registered(token))
+        assertTrue(state is SessionState.Monitoring)
+        time.advance(10) // events below happen between registration and their delivery
+        return token
+    }
+
+    private fun batch(token: SessionToken, vararg events: Pair<TransitionKind, Long>) =
+        TransitionReport.Batch(SessionInput.Transitions(token, events.map { TransitionEvent(it.first, it.second) }, time.nowNanos))
+
+    @Test fun startsServiceImmediatelyAndCountsDownEverySecond() {
+        coordinator.start(both)
+        assertEquals(listOf("start"), service.events)
+        val shown = mutableListOf<Int>()
+        repeat(4) {
+            shown += (state as SessionState.Countdown).remainingSeconds
+            time.advance(1)
+        }
+        shown += (state as SessionState.Countdown).remainingSeconds
+        assertEquals(listOf(5, 4, 3, 2, 1), shown)
+        assertTrue(transitions.registered.isEmpty())
+        time.advance(1)
+        assertTrue(state is SessionState.Registering)
+        assertEquals(1, transitions.registered.size)
+    }
+
+    @Test fun cancelledCountdownNeverRegistersAndStopsService() {
+        coordinator.start(both)
+        time.advance(2)
+        coordinator.stop()
+        time.advance(10)
+        assertEquals(SessionState.Idle, state)
+        assertTrue(transitions.registered.isEmpty())
+        assertEquals(listOf("start", "stop"), service.events)
+        assertEquals(0, time.pending)
+    }
+
+    @Test fun detachedScreenStillReachesOneAlertFromReceiverBatches() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND))
+        coordinator.onTransitionReport(batch(session, TransitionKind.WALKING_ENTER to 12 * SECOND))
+        assertTrue(state is SessionState.Alerting)
+        assertEquals(listOf(session), outputs.started.map { it.token })
+        assertEquals(listOf(session), notifications.shown)
+        assertEquals(listOf(session), transitions.unregistered)
+        assertEquals(listOf("start", "media"), service.events)
+    }
+
+    @Test fun twoSimultaneousMatchesProduceOneAlert() {
+        val session = monitoring()
+        val first = batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND)
+        val second = batch(session, TransitionKind.WALKING_ENTER to 9 * SECOND, TransitionKind.VEHICLE_EXIT to 10 * SECOND)
+        coordinator.onTransitionReport(first)
+        coordinator.onTransitionReport(second)
+        assertEquals(1, outputs.started.size)
+        assertEquals(1, transitions.unregistered.size)
+    }
+
+    @Test fun vibrationOnlyAlertKeepsMonitoringServiceType() {
+        val session = monitoring(both.copy(sound = false))
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        assertEquals(listOf("start"), service.events)
+    }
+
+    @Test fun stopDuringRegistrationRemovesLateSubscription() {
+        coordinator.start(both)
+        time.advance(5)
+        val session = token
+        coordinator.stop()
+        assertEquals(SessionState.Idle, state)
+        coordinator.onTransitionReport(TransitionReport.Registered(session))
+        assertEquals(SessionState.Idle, state)
+        assertEquals(0, transitions.active)
+        assertTrue(transitions.unregistered.count { it == session } >= 1)
+    }
+
+    @Test fun stopSilencesBeforeCleanupAndEndsInIdle() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        coordinator.stop()
+        assertEquals(SessionState.Idle, state)
+        assertEquals(listOf(session), outputs.stopped)
+        assertEquals(listOf(session), notifications.removed)
+        assertEquals("stop", service.events.last())
+        coordinator.stop()
+        assertEquals(1, outputs.stopped.size)
+    }
+
+    @Test fun registrationFailureReturnsToIdleWithVisibleCause() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "API unavailable"))
+        assertEquals(SessionState.Idle, state)
+        assertEquals(SessionIssue.RegistrationFailed("API unavailable"), coordinator.view.value.issue?.issue)
+        assertEquals("stop", service.events.last())
+    }
+
+    @Test fun serviceStartFailureReturnsToIdleWithoutCountdown() {
+        service.failure = IllegalStateException("start not allowed")
+        coordinator.start(both)
+        assertEquals(SessionState.Idle, state)
+        assertEquals(SessionIssue.PlatformFailure("start not allowed"), coordinator.view.value.issue?.issue)
+        time.advance(10)
+        assertTrue(transitions.registered.isEmpty())
+    }
+
+    @Test fun eachIssueIsReportedOnceWithItsOwnSerial() {
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "first"))
+        val first = coordinator.view.value.issue!!
+        coordinator.start(both)
+        time.advance(5)
+        coordinator.onTransitionReport(TransitionReport.RegistrationFailed(token, "second"))
+        assertTrue(coordinator.view.value.issue!!.serial > first.serial)
+    }
+
+    @Test fun failedCleanupStaysVisibleAndClosedSessionIgnoresEvents() {
+        val session = monitoring()
+        coordinator.stop()
+        coordinator.onTransitionReport(TransitionReport.RemovalFailed(session, "binder died"))
+        assertTrue(coordinator.view.value.cleanupFailed)
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        assertEquals(SessionState.Idle, state)
+        assertTrue(outputs.started.isEmpty())
+    }
+
+    @Test fun nextActivationRetriesFailedCleanup() {
+        val session = monitoring()
+        coordinator.stop()
+        coordinator.onTransitionReport(TransitionReport.RemovalFailed(session, "binder died"))
+        val removals = transitions.unregistered.size
+        coordinator.start(both)
+        assertEquals(removals + 1, transitions.unregistered.size)
+        coordinator.onTransitionReport(TransitionReport.Removed(session))
+        assertFalse(coordinator.view.value.cleanupFailed)
+    }
+
+    @Test fun reattachedObserverSeesOneCurrentState() {
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.WALKING_ENTER to 7 * SECOND))
+        val view = coordinator.view.value
+        assertTrue(view.state is SessionState.Monitoring)
+        assertEquals(1, transitions.registered.size)
+        assertNull(view.issue)
+    }
+
+    @Test fun inputsSubmittedDuringProcessingRunInOrder() {
+        val reentrant = object : TransitionPort {
+            val calls = mutableListOf<String>()
+            override fun register(token: SessionToken) {
+                calls += "register"
+                coordinatorRef!!.onTransitionReport(TransitionReport.RegistrationFailed(token, "synchronous"))
+                calls += "register returned"
+            }
+            override fun unregister(token: SessionToken) { calls += "unregister" }
+        }
+        val local = SessionCoordinator(MonotonicClock { time.nowNanos }, time.scheduler, reentrant, service, outputs, notifications)
+        coordinatorRef = local
+        local.start(both)
+        time.advance(5)
+        assertEquals(listOf("register", "register returned", "unregister"), reentrant.calls)
+        assertEquals(SessionState.Idle, local.view.value.state)
+    }
+
+    private var coordinatorRef: SessionCoordinator? = null
+}

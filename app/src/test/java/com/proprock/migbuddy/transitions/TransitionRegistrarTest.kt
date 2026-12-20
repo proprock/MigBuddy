@@ -100,6 +100,14 @@ class TransitionRegistrarTest {
         assertEquals(2, client.removals.size)
     }
 
+    @Test fun failedRegistrationHasNothingToRemove() {
+        registrar.register(token)
+        client.pendingRequests.single()(Result.failure(IllegalStateException("API unavailable")))
+        registrar.unregister(token)
+        assertTrue(client.removals.isEmpty())
+        assertEquals(listOf(TransitionReport.RegistrationFailed(token, "API unavailable")), reports)
+    }
+
     @Test fun clientExceptionsAreReportedInsteadOfThrown() {
         val throwing = object : TransitionClient<String> {
             override fun request(transitions: List<TransitionSpec>, target: String, done: (Result<Unit>) -> Unit) =
@@ -107,10 +115,11 @@ class TransitionRegistrarTest {
             override fun remove(target: String, done: (Result<Unit>) -> Unit) = throw SecurityException("permission revoked")
         }
         val local = TransitionRegistrar(throwing, { it.value }, reports::add)
+        val other = SessionToken("two")
         local.register(token)
-        local.unregister(token)
+        local.unregister(other)
         assertEquals(
-            listOf(TransitionReport.RegistrationFailed(token, "permission revoked"), TransitionReport.RemovalFailed(token, "permission revoked")),
+            listOf(TransitionReport.RegistrationFailed(token, "permission revoked"), TransitionReport.RemovalFailed(other, "permission revoked")),
             reports,
         )
     }

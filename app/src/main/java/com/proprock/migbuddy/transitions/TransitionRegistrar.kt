@@ -2,6 +2,7 @@ package com.proprock.migbuddy.transitions
 
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.DetectedActivity
+import com.proprock.migbuddy.coordinator.TransitionPort
 import com.proprock.migbuddy.session.SessionInput
 import com.proprock.migbuddy.session.SessionToken
 
@@ -38,12 +39,12 @@ class TransitionRegistrar<T>(
     private val client: TransitionClient<T>,
     private val targetFor: (SessionToken) -> T,
     private val report: (TransitionReport) -> Unit,
-) {
-    private enum class Status { REQUESTING, ACTIVE, REMOVING, REMOVED }
+) : TransitionPort {
+    private enum class Status { REQUESTING, FAILED, ACTIVE, REMOVING, REMOVED }
 
     private val statuses = mutableMapOf<SessionToken, Status>()
 
-    fun register(token: SessionToken) {
+    override fun register(token: SessionToken) {
         statuses[token] = Status.REQUESTING
         call({ client.request(REQUIRED_TRANSITIONS, targetFor(token), it) }) { result ->
             result.onSuccess {
@@ -51,16 +52,17 @@ class TransitionRegistrar<T>(
                 statuses[token] = Status.ACTIVE
                 report(TransitionReport.Registered(token))
             }.onFailure {
-                if (statuses[token] == Status.REQUESTING) statuses.remove(token)
+                // A failed request created no subscription, so a later removal has nothing to do.
+                if (statuses[token] == Status.REQUESTING) statuses[token] = Status.FAILED
                 report(TransitionReport.RegistrationFailed(token, it.reason()))
             }
         }
     }
 
-    /** Idempotent while a removal is pending or after it succeeded; retried after a failure. */
-    fun unregister(token: SessionToken) {
+    /** No-op while a removal is pending, after it succeeded or after registration failed; retried after a removal failure. */
+    override fun unregister(token: SessionToken) {
         val status = statuses[token]
-        if (status == Status.REMOVING || status == Status.REMOVED) return
+        if (status == Status.REMOVING || status == Status.REMOVED || status == Status.FAILED) return
         statuses[token] = Status.REMOVING
         call({ client.remove(targetFor(token), it) }) { result ->
             result.onSuccess {

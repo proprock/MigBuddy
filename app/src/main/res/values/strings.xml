@@ -23,7 +23,6 @@
     <string name="default_alarm_unavailable">The system default alarm is not available yet. Try again in a moment, choose another alarm, or disable sound and enable vibration.</string>
     <string name="no_usable_alarm">No usable alarms are available. Disable sound and enable vibration.</string>
     <string name="catalog_failed">Unable to list system alarms. Try again or disable sound and enable vibration.</string>
-    <string name="monitoring_unavailable">Monitoring is unavailable in this build.</string>
     <string name="retry">Try again</string>
     <string name="permission_request_cancelled">The permission request was interrupted. Tap Watch my back to try again.</string>
     <string name="activity_denied">MigBuddy needs the physical activity permission to notice when you leave transport. Tap Watch my back and allow it.</string>
@@ -34,4 +33,9 @@
     <string name="services_unavailable">Google Play services is unavailable on this device, so MigBuddy cannot detect your movement.</string>
     <string name="open_settings">Open settings</string>
     <string name="fix_play_services">Fix Google Play services</string>
+    <string name="registration_failed">MigBuddy could not start activity detection. Try again.</string>
+    <string name="session_failed">Android stopped monitoring before it could start. Try again with MigBuddy open.</string>
+    <string name="cleanup_failed">MigBuddy could not cancel activity detection for an earlier session. It will try again when you next start monitoring.</string>
+    <string name="channel_session">Monitoring</string>
+    <string name="notification_session">Watching for the end of your journey</string>
 </resources>

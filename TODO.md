@@ -32,14 +32,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-013 — Serialize commands outside the activity** (SPEC §§2.2–2.5, AC 2–7, 10)
-
-  **Needs** WD-011, WD-012. Give one application-level coordinator ownership of the state machine, clock, timers and effect dispatch. Connect UI actions, permission results, receiver batches and registration callbacks through one ordered input path. Expose read-only state to the screen. Use fake notification and alarm adapters until WD-016. Follow the [WD-002 verified lifecycle](docs/platform-experiment.md): start the user-initiated foreground session while the activation activity is visible and before the countdown can outlive that visibility. Keep it alive until Stop or terminal failure. Use the appropriate foreground-service type for monitoring and switch to media playback for sound.
-
-  Route detectable failures through the same owner. Cancel stale work, surface the cause and recovery step, and keep failed cleanup visible without accepting events for a closed session.
-
-  **Verify** integration tests drive activation through registration to a match with the screen detached. Race Stop against registration success and two simultaneous matching inputs. Reattach the screen and confirm one current state, one subscription at most and one alert command.
-
 - [ ] **WD-014 — Add monitoring and reminder notifications** (SPEC §§2.4–2.6, AC 7, 8, 10)
 
   **Needs** WD-013. Post a cancellable starting notification when required by the foreground-service lifecycle, and indicate Monitoring only after registration succeeds. Replace it on a match with “You have left public transport. Remember to close your ticket in MigAppka.” Put Stop on both notifications. Route it directly to the coordinator with the originating token. Use resources for channel names, text and actions.

@@ -8,31 +8,52 @@ import com.proprock.migbuddy.prerequisites.PrerequisiteChecker
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
 import com.proprock.migbuddy.prerequisites.RequiredPermission
 import com.proprock.migbuddy.prerequisites.ServicesStatus
+import com.proprock.migbuddy.coordinator.SessionPort
+import com.proprock.migbuddy.coordinator.SessionView
 import com.proprock.migbuddy.session.AlertChoices
-import com.proprock.migbuddy.session.MonotonicClock
-import com.proprock.migbuddy.session.SessionCommand
-import com.proprock.migbuddy.session.SessionInput
-import com.proprock.migbuddy.session.SessionMachine
+import com.proprock.migbuddy.session.SessionIssue
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.settings.AlarmSettingsRepository
 import com.proprock.migbuddy.settings.SettingsLoadResult
 import com.proprock.migbuddy.settings.SettingsWriteResult
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-private const val COUNTDOWN_POLL_MILLIS = 100L
-
-/** Screen-side owner for the current stage. The application coordinator replaces session effects in WD-013. */
+/**
+ * Screen-side owner of preferences and activation checks. The session itself belongs to
+ * [session]; this class only asks it to start or stop and reads its state.
+ */
 class PassengerController(
     private val repository: AlarmSettingsRepository,
     private val catalog: AlarmCatalog,
     private val prerequisites: PrerequisiteChecker,
-    clock: MonotonicClock,
+    private val session: SessionPort,
 ) {
-    private val machine = SessionMachine(clock)
     private val mutableState = MutableStateFlow(PassengerScreenState())
-    val state = mutableState.asStateFlow()
+
+    /** Screen-owned fields only; combine with the session view through [screen]. */
+    val localState: StateFlow<PassengerScreenState> = mutableState.asStateFlow()
+    private var acknowledgedIssue = 0L
+    /** The complete screen state: local fields plus the session's current state and unacknowledged issue. */
+    fun screen(view: SessionView = session.view.value): PassengerScreenState {
+        val local = mutableState.value
+        val issue = view.issue?.takeIf { it.serial > acknowledgedIssue }?.issue
+        return local.copy(
+            session = view.state,
+            notice = local.notice ?: issue?.let(::noticeFor),
+            cleanupFailed = view.cleanupFailed,
+        )
+    }
+
+    private fun noticeFor(issue: SessionIssue): PassengerNotice? = when (issue) {
+        is SessionIssue.RegistrationFailed -> PassengerNotice.REGISTRATION_FAILED
+        is SessionIssue.PlatformFailure -> PassengerNotice.SESSION_FAILED
+        // The screen prevents these inputs; nothing to explain.
+        SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow -> null
+    }
+
+    private val idle get() = session.view.value.state == SessionState.Idle
     private val mutablePermissionRequest = MutableStateFlow<Set<RequiredPermission>?>(null)
 
     /** Non-null until the activity reports that it launched the system prompt. */
@@ -40,63 +61,64 @@ class PassengerController(
     private var awaitingPermissions = false
 
     suspend fun load() {
-        if (state.value.busy || machine.state != SessionState.Idle) return
-        mutableState.value = state.value.copy(busy = true, notice = null)
+        if (screen().busy || !idle) return
+        mutableState.value = mutableState.value.copy(busy = true, notice = null)
         val loaded = repository.load()
         val choices = when (loaded) {
             is SettingsLoadResult.Missing -> loaded.choices
             is SettingsLoadResult.Loaded -> loaded.choices
             is SettingsLoadResult.Failed -> {
-                mutableState.value = state.value.copy(choices = null, busy = false, notice = PassengerNotice.SETTINGS_READ_FAILED)
+                mutableState.value = mutableState.value.copy(choices = null, busy = false, notice = PassengerNotice.SETTINGS_READ_FAILED)
                 return
             }
         }
-        mutableState.value = state.value.copy(choices = choices, catalog = catalog.load(), busy = false)
+        mutableState.value = mutableState.value.copy(choices = choices, catalog = catalog.load(), busy = false)
     }
 
     /** Re-reads the catalog when the chosen sound cannot be used, for example after returning to the app. */
     suspend fun refreshCatalog() {
-        val screen = state.value
-        if (screen.busy || machine.state != SessionState.Idle || screen.choices == null) return
+        val screen = screen()
+        if (screen.busy || !idle || screen.choices == null) return
         if (screen.alarmResolution.let { it == null || it is AlarmResolution.Available || it == AlarmResolution.SoundDisabled }) return
-        mutableState.value = screen.copy(busy = true)
+        mutableState.value = mutableState.value.copy(busy = true)
         val refreshed = catalog.load()
-        mutableState.value = state.value.copy(catalog = refreshed, busy = false)
+        mutableState.value = mutableState.value.copy(catalog = refreshed, busy = false)
     }
 
     suspend fun changeSound(enabled: Boolean) = save { it.copy(sound = enabled) }
     suspend fun changeVibration(enabled: Boolean) = save { it.copy(vibration = enabled) }
 
     suspend fun selectAlarm(reference: String?) {
-        val screen = state.value
+        val screen = screen()
         val options = (screen.catalog as? AlarmCatalogResult.Loaded)?.options.orEmpty()
         if (screen.choices?.sound != true || options.none { it.reference == reference && it.available }) return
         save { it.copy(soundReference = reference) }
     }
 
     private suspend fun save(transform: (AlertChoices) -> AlertChoices) {
-        if (!state.value.preferencesEnabled) return
-        mutableState.value = state.value.copy(busy = true, notice = null)
+        if (!screen().preferencesEnabled) return
+        mutableState.value = mutableState.value.copy(busy = true, notice = null)
         when (val result = repository.update(transform)) {
-            is SettingsWriteResult.Saved -> mutableState.value = state.value.copy(choices = result.choices, busy = false)
-            is SettingsWriteResult.Failed -> mutableState.value = state.value.copy(busy = false, notice = PassengerNotice.SETTINGS_WRITE_FAILED)
+            is SettingsWriteResult.Saved -> mutableState.value = mutableState.value.copy(choices = result.choices, busy = false)
+            is SettingsWriteResult.Failed -> mutableState.value = mutableState.value.copy(busy = false, notice = PassengerNotice.SETTINGS_WRITE_FAILED)
         }
     }
 
     suspend fun primaryAction() {
-        if (machine.state != SessionState.Idle) {
-            dispatch(SessionInput.Stop())
+        acknowledgedIssue = session.view.value.issue?.serial ?: acknowledgedIssue
+        if (!idle) {
+            session.stop()
             return
         }
-        if (!state.value.canActivate) return
-        mutableState.value = state.value.copy(busy = true, notice = null)
+        if (!screen().canActivate) return
+        mutableState.value = mutableState.value.copy(busy = true, notice = null)
         val refreshed = catalog.load()
-        mutableState.value = state.value.copy(catalog = refreshed, busy = false)
-        if (!state.value.canActivate) return
+        mutableState.value = mutableState.value.copy(catalog = refreshed, busy = false)
+        if (!screen().canActivate) return
         val status = prerequisites.check()
         if (status.services == ServicesStatus.AVAILABLE && status.missingPermissions.isNotEmpty()) {
             awaitingPermissions = true
-            mutableState.value = state.value.copy(busy = true)
+            mutableState.value = mutableState.value.copy(busy = true)
             mutablePermissionRequest.value = status.missingPermissions
             return
         }
@@ -111,25 +133,25 @@ class PassengerController(
     fun permissionsAnswered(response: PermissionResponse) {
         if (!awaitingPermissions) return
         awaitingPermissions = false
-        mutableState.value = state.value.copy(busy = false)
+        mutableState.value = mutableState.value.copy(busy = false)
         startIfReady(prerequisites.check(), response)
     }
 
     /** Call when the user returns, possibly from system settings. */
     fun refreshPrerequisites() {
-        if (state.value.notice?.prerequisite == true && problem(prerequisites.check(), null) == null) {
-            mutableState.value = state.value.copy(notice = null)
+        if (screen().notice?.prerequisite == true && problem(prerequisites.check(), null) == null) {
+            mutableState.value = mutableState.value.copy(notice = null)
         }
     }
 
     private fun startIfReady(status: PrerequisiteStatus, response: PermissionResponse?) {
         val problem = problem(status, response)
         if (problem != null) {
-            mutableState.value = state.value.copy(notice = problem)
+            mutableState.value = mutableState.value.copy(notice = problem)
             return
         }
-        val choices = state.value.choices ?: return
-        dispatch(SessionInput.Start(choices, 10_000_000_000L))
+        val choices = screen().choices ?: return
+        session.start(choices)
     }
 
     private fun problem(status: PrerequisiteStatus, response: PermissionResponse?): PassengerNotice? {
@@ -148,31 +170,5 @@ class PassengerController(
             !status.notificationsVisible -> PassengerNotice.NOTIFICATIONS_BLOCKED
             else -> null
         }
-    }
-
-    /** Drives the countdown that is active now; returns once it completes or is cancelled. */
-    suspend fun runCountdown(pause: suspend (Long) -> Unit = { delay(it) }) {
-        val token = countdownToken() ?: return
-        while (countdownToken() == token) {
-            pause(COUNTDOWN_POLL_MILLIS)
-            // A countdown restarted during the pause has its own runner.
-            if (countdownToken() == token) tick()
-        }
-    }
-
-    private fun countdownToken() = (machine.state as? SessionState.Countdown)?.session?.token
-
-    fun tick() {
-        val countdown = machine.state as? SessionState.Countdown ?: return
-        dispatch(SessionInput.Tick(countdown.session.token))
-    }
-
-    private fun dispatch(input: SessionInput) {
-        val update = machine.dispatch(input)
-        mutableState.value = state.value.copy(session = update.state)
-        // Stage 3 does not register activities. Do not claim that monitoring has started.
-        val registration = update.commands.filterIsInstance<SessionCommand.Register>().singleOrNull() ?: return
-        val failed = machine.dispatch(SessionInput.RegistrationFailed(registration.token, "Monitoring adapter unavailable"))
-        mutableState.value = state.value.copy(session = failed.state, notice = PassengerNotice.MONITORING_UNAVAILABLE)
     }
 }

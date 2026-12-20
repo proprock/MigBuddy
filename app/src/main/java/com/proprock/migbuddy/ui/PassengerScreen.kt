@@ -154,7 +154,8 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover
     if (notice != null) ErrorText(when (notice) {
         PassengerNotice.SETTINGS_READ_FAILED -> R.string.settings_read_failed
         PassengerNotice.SETTINGS_WRITE_FAILED -> R.string.settings_write_failed
-        PassengerNotice.MONITORING_UNAVAILABLE -> R.string.monitoring_unavailable
+        PassengerNotice.REGISTRATION_FAILED -> R.string.registration_failed
+        PassengerNotice.SESSION_FAILED -> R.string.session_failed
         PassengerNotice.PERMISSION_REQUEST_CANCELLED -> R.string.permission_request_cancelled
         PassengerNotice.ACTIVITY_DENIED -> R.string.activity_denied
         PassengerNotice.ACTIVITY_BLOCKED -> R.string.activity_blocked
@@ -163,6 +164,7 @@ private fun Messages(state: PassengerScreenState, onRetry: () -> Unit, onRecover
         PassengerNotice.SERVICES_RECOVERABLE -> R.string.services_recoverable
         PassengerNotice.SERVICES_UNAVAILABLE -> R.string.services_unavailable
     })
+    if (state.cleanupFailed) ErrorText(R.string.cleanup_failed)
     notice?.recovery?.let { recovery ->
         SecondaryButton(if (recovery == Recovery.PLAY_SERVICES) R.string.fix_play_services else R.string.open_settings) {
             onRecover(recovery)
