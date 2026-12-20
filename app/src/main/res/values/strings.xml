@@ -41,4 +41,7 @@
     <string name="notification_starting">Starting monitoring…</string>
     <string name="notification_monitoring">Monitoring your movement. You will be reminded when you leave public transport.</string>
     <string name="notification_reminder">You have left public transport. Remember to close your ticket in MigAppka.</string>
+    <string name="alert_sound_failed">MigBuddy could not play the alarm sound. Vibration and the reminder notification continue where enabled.</string>
+    <string name="alert_vibration_failed">MigBuddy could not vibrate. The alarm sound and the reminder notification continue where enabled.</string>
+    <string name="alert_failed">MigBuddy could not play sound or vibration. Check the reminder notification.</string>
 </resources>

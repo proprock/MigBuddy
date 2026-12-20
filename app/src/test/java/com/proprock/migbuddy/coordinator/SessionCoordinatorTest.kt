@@ -1,5 +1,7 @@
 package com.proprock.migbuddy.coordinator
 
+import com.proprock.migbuddy.alerts.AlertFailure
+import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.session.ActiveSession
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MonotonicClock
@@ -62,7 +64,8 @@ class SessionCoordinatorTest {
     private class FakeOutputs : AlertOutputs {
         val started = mutableListOf<ActiveSession>()
         val stopped = mutableListOf<SessionToken>()
-        override fun start(session: ActiveSession) { started += session }
+        var failures = emptyList<AlertFailure>()
+        override fun start(session: ActiveSession): List<AlertFailure> { started += session; return failures }
         override fun stop(token: SessionToken) { stopped += token }
     }
 
@@ -293,5 +296,15 @@ class SessionCoordinatorTest {
         notifications.blocked = false
         time.advance(5)
         assertFalse(coordinator.view.value.notificationsBlocked)
+    }
+
+    @Test fun failedAlertMethodIsReportedUntilStop() {
+        outputs.failures = listOf(AlertFailure(AlertMethod.SOUND, "file missing"))
+        val session = monitoring()
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
+        assertEquals(outputs.failures, coordinator.view.value.alertFailures)
+        assertTrue("the visual reminder is still shown", notifications.reminders.isNotEmpty())
+        coordinator.stop()
+        assertTrue(coordinator.view.value.alertFailures.isEmpty())
     }
 }

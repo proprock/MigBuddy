@@ -6,6 +6,8 @@ import com.proprock.migbuddy.alarms.AlarmOption
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
 import com.proprock.migbuddy.prerequisites.ServicesStatus
 import com.proprock.migbuddy.session.AlertChoices
+import com.proprock.migbuddy.alerts.AlertFailure
+import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.coordinator.ReportedIssue
 import com.proprock.migbuddy.session.SessionIssue
 import com.proprock.migbuddy.session.SessionState
@@ -160,5 +162,18 @@ class PassengerControllerTest {
         f.session.view.value = f.session.view.value.copy(notificationsBlocked = true)
         assertEquals(PassengerNotice.NOTIFICATIONS_BLOCKED, f.screen.notice)
         assertEquals(Recovery.NOTIFICATION_SETTINGS, f.screen.notice?.recovery)
+    }
+
+    @Test fun alertFailuresNameTheMethodThatFailed() {
+        val f = Fixture()
+        fun failed(vararg methods: AlertMethod) {
+            f.session.view.value = f.session.view.value.copy(alertFailures = methods.map { AlertFailure(it, "reason") })
+        }
+        failed(AlertMethod.SOUND)
+        assertEquals(PassengerNotice.ALERT_SOUND_FAILED, f.screen.notice)
+        failed(AlertMethod.VIBRATION)
+        assertEquals(PassengerNotice.ALERT_VIBRATION_FAILED, f.screen.notice)
+        failed(AlertMethod.SOUND, AlertMethod.VIBRATION)
+        assertEquals(PassengerNotice.ALERT_FAILED, f.screen.notice)
     }
 }

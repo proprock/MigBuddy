@@ -1,5 +1,6 @@
 package com.proprock.migbuddy.coordinator
 
+import com.proprock.migbuddy.alerts.AlertFailure
 import com.proprock.migbuddy.session.ActiveSession
 import com.proprock.migbuddy.session.AlertChoices
 import com.proprock.migbuddy.session.MonotonicClock
@@ -38,7 +39,8 @@ interface SessionService {
 }
 
 interface AlertOutputs {
-    fun start(session: ActiveSession)
+    /** Starts every enabled method it can and returns the ones that failed. */
+    fun start(session: ActiveSession): List<AlertFailure>
     fun stop(token: SessionToken)
 }
 
@@ -59,6 +61,8 @@ data class SessionView(
     val cleanupFailed: Boolean = false,
     /** True while the active session's notification cannot be shown. */
     val notificationsBlocked: Boolean = false,
+    /** Enabled alert methods that could not start for the current reminder. */
+    val alertFailures: List<AlertFailure> = emptyList(),
 )
 
 /** What the screen may do with a session; implemented by [SessionCoordinator]. */
@@ -134,8 +138,8 @@ class SessionCoordinator(
         val current = machine.state
         if (current != SessionState.Idle && (current::class != previous::class || current.token != previous.token)) {
             mutableView.value = view.value.copy(notificationsBlocked = !notifications.render(current))
-        } else if (current == SessionState.Idle && view.value.notificationsBlocked) {
-            mutableView.value = view.value.copy(notificationsBlocked = false)
+        } else if (current == SessionState.Idle) {
+            mutableView.value = view.value.copy(notificationsBlocked = false, alertFailures = emptyList())
         }
     }
 
@@ -155,7 +159,7 @@ class SessionCoordinator(
             is SessionCommand.Unregister -> transitions.unregister(command.token)
             is SessionCommand.StartAlert -> {
                 if (command.session.choices.sound) service.switchToMediaPlayback()
-                outputs.start(command.session)
+                mutableView.value = view.value.copy(alertFailures = outputs.start(command.session))
             }
             is SessionCommand.StopOutputs -> outputs.stop(command.token)
             is SessionCommand.RemoveNotifications -> notifications.removeAll()

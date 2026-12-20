@@ -7,14 +7,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
-import android.util.Log
 import com.proprock.migbuddy.notifications.SESSION_NOTIFICATION_ID
 import com.proprock.migbuddy.notifications.SessionNotifier
-import com.proprock.migbuddy.session.ActiveSession
 import com.proprock.migbuddy.sessionCoordinator
-import com.proprock.migbuddy.session.SessionToken
 
-private const val TAG = "MigBuddySession"
 
 class HandlerScheduler(private val handler: Handler) : Scheduler {
     override fun schedule(delayMillis: Long, action: () -> Unit): Cancellable {
@@ -89,10 +85,4 @@ class SessionForegroundService : Service() {
         internal var wanted = false
         internal var mediaPlayback = false
     }
-}
-
-/** Placeholder until WD-015 plays sound and vibration. */
-object LoggingAlertOutputs : AlertOutputs {
-    override fun start(session: ActiveSession) { Log.i(TAG, "Alert outputs not implemented yet: ${session.choices}") }
-    override fun stop(token: SessionToken) { Log.i(TAG, "Alert outputs stopped") }
 }

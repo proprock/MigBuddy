@@ -8,6 +8,7 @@ import com.proprock.migbuddy.prerequisites.PrerequisiteChecker
 import com.proprock.migbuddy.prerequisites.PrerequisiteStatus
 import com.proprock.migbuddy.prerequisites.RequiredPermission
 import com.proprock.migbuddy.prerequisites.ServicesStatus
+import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.coordinator.SessionPort
 import com.proprock.migbuddy.coordinator.SessionView
 import com.proprock.migbuddy.session.AlertChoices
@@ -42,7 +43,8 @@ class PassengerController(
         return local.copy(
             session = view.state,
             notice = local.notice ?: issue?.let(::noticeFor)
-                ?: PassengerNotice.NOTIFICATIONS_BLOCKED.takeIf { view.notificationsBlocked },
+                ?: PassengerNotice.NOTIFICATIONS_BLOCKED.takeIf { view.notificationsBlocked }
+                ?: alertNotice(view.alertFailures.map { it.method }.toSet()),
             cleanupFailed = view.cleanupFailed,
         )
     }
@@ -52,6 +54,13 @@ class PassengerController(
         is SessionIssue.PlatformFailure -> PassengerNotice.SESSION_FAILED
         // The screen prevents these inputs; nothing to explain.
         SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow -> null
+    }
+
+    private fun alertNotice(failed: Set<AlertMethod>): PassengerNotice? = when (failed) {
+        emptySet<AlertMethod>() -> null
+        setOf(AlertMethod.SOUND) -> PassengerNotice.ALERT_SOUND_FAILED
+        setOf(AlertMethod.VIBRATION) -> PassengerNotice.ALERT_VIBRATION_FAILED
+        else -> PassengerNotice.ALERT_FAILED
     }
 
     private val idle get() = session.view.value.state == SessionState.Idle

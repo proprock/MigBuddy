@@ -40,4 +40,7 @@
     <string name="notification_starting">Запуск отслеживания…</string>
     <string name="notification_monitoring">Отслеживание движения. Вы получите напоминание, когда выйдете из общественного транспорта.</string>
     <string name="notification_reminder">Вы вышли из общественного транспорта. Не забудьте закрыть билет в MigAppka.</string>
+    <string name="alert_sound_failed">MigBuddy не удалось воспроизвести звуковой сигнал. Вибрация и уведомление-напоминание работают, если включены.</string>
+    <string name="alert_vibration_failed">MigBuddy не удалось включить вибрацию. Звуковой сигнал и уведомление-напоминание работают, если включены.</string>
+    <string name="alert_failed">MigBuddy не удалось воспроизвести ни звук, ни вибрацию. Проверьте уведомление-напоминание.</string>
 </resources>

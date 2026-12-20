@@ -32,14 +32,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 4. Run one session across Android components
 
-- [ ] **WD-015 — Implement independent repeating alert outputs** (SPEC §§2.4–2.5, AC 7, 8)
-
-  **Needs** WD-002, WD-009, WD-013. Use the background path verified in WD-002. Play the session’s selected system alarm repeatedly when enabled. Repeat a vibration pattern when enabled. Respect system notification, sound, vibration and Do Not Disturb settings. Do not change system volume or request an override.
-
-  Keep handles for immediate cancellation. Prevent delayed startup after Stop. Release resources on Stop, teardown or startup failure. If one method fails, preserve any working enabled method and explain the failure. Keep the visual reminder available where permitted.
-
-  **Verify** test sound only, vibration only, both, unavailable sound, partial failure, late startup and repeated shutdown. On hardware check repetition until Stop and system suppression. Record which restrictions affected playback.
-
 - [ ] **WD-016 — Connect the full reminder flow** (SPEC §§2.2–2.5, AC 3, 4, 7, 8)
 
   **Needs** WD-014, WD-015. Replace the remaining fake adapters in the app. Connect the match to immediate unregistration, notification replacement and alert delivery. Route both Stop controls through the same teardown. Ensure no queued command can resume playback after cancellation.
