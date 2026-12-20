@@ -1,3 +1,27 @@
 <resources>
     <string name="app_name" translatable="false">MigBuddy</string>
+    <string name="introduction">Once activated, MigBuddy waits 5 seconds and then monitors your movement. As soon as you leave public transport and start walking, it alerts you to close your ticket in MigAppka.</string>
+    <string name="sound_alarm">Sound alarm</string>
+    <string name="alarm_selector_description">Alarm sound: %1$s</string>
+    <string name="vibration">Vibration</string>
+    <string name="system_default_alarm">System default alarm</string>
+    <string name="unavailable_alarm">Unavailable alarm</string>
+    <string name="duplicate_alarm_title">%1$s (%2$d)</string>
+    <string name="enable_alert_method">Enable at least one alert method.</string>
+    <string name="watch_my_back">Watch my back</string>
+    <string name="countdown_button">Monitoring starts in %1$d s…</string>
+    <string name="stop">Stop</string>
+    <string name="status_idle">Inactive</string>
+    <string name="status_countdown">Countdown</string>
+    <string name="status_registering">Registration pending</string>
+    <string name="status_monitoring">Monitoring</string>
+    <string name="status_alerting">Alerting</string>
+    <string name="loading_settings">Loading preferences…</string>
+    <string name="settings_read_failed">Unable to load preferences. Try again.</string>
+    <string name="settings_write_failed">Unable to save preferences. Your previous choices are still selected. Try again.</string>
+    <string name="alarm_missing">The selected alarm is no longer available. Choose an available alarm or disable sound and enable vibration.</string>
+    <string name="no_usable_alarm">No usable alarms are available. Disable sound and enable vibration.</string>
+    <string name="catalog_failed">Unable to list system alarms. Try again or disable sound and enable vibration.</string>
+    <string name="monitoring_unavailable">Monitoring is unavailable in this build.</string>
+    <string name="retry">Try again</string>
 </resources>

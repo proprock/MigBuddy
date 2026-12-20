@@ -1,1 +1,26 @@
-<resources />
+<resources>
+    <string name="introduction">Po aktywacji MigBuddy czeka 5 sekund, a następnie monitoruje Twój ruch. Gdy wysiądziesz z transportu publicznego i zaczniesz iść, przypomni Ci o zamknięciu biletu w MigAppka.</string>
+    <string name="sound_alarm">Alarm dźwiękowy</string>
+    <string name="alarm_selector_description">Dźwięk alarmu: %1$s</string>
+    <string name="vibration">Wibracje</string>
+    <string name="system_default_alarm">Domyślny alarm systemowy</string>
+    <string name="unavailable_alarm">Niedostępny alarm</string>
+    <string name="duplicate_alarm_title">%1$s (%2$d)</string>
+    <string name="enable_alert_method">Włącz co najmniej jeden rodzaj alarmu.</string>
+    <string name="watch_my_back">Czuwaj nade mną</string>
+    <string name="countdown_button">Monitorowanie rozpocznie się za %1$d s…</string>
+    <string name="stop">Stop</string>
+    <string name="status_idle">Nieaktywne</string>
+    <string name="status_countdown">Odliczanie</string>
+    <string name="status_registering">Oczekiwanie na rejestrację</string>
+    <string name="status_monitoring">Monitorowanie</string>
+    <string name="status_alerting">Alarm</string>
+    <string name="loading_settings">Wczytywanie ustawień…</string>
+    <string name="settings_read_failed">Nie można wczytać ustawień. Spróbuj ponownie.</string>
+    <string name="settings_write_failed">Nie można zapisać ustawień. Zachowano poprzednie wybory. Spróbuj ponownie.</string>
+    <string name="alarm_missing">Wybrany alarm jest niedostępny. Wybierz dostępny alarm lub wyłącz dźwięk i włącz wibracje.</string>
+    <string name="no_usable_alarm">Brak dostępnych alarmów. Wyłącz dźwięk i włącz wibracje.</string>
+    <string name="catalog_failed">Nie można wczytać listy alarmów. Spróbuj ponownie lub wyłącz dźwięk i włącz wibracje.</string>
+    <string name="monitoring_unavailable">Monitorowanie jest niedostępne w tej wersji.</string>
+    <string name="retry">Spróbuj ponownie</string>
+</resources>

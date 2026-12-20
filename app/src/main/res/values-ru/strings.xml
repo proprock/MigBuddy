@@ -1,1 +1,26 @@
-<resources />
+<resources>
+    <string name="introduction">После активации MigBuddy ждёт 5 секунд и начинает отслеживать ваше движение. Как только вы выйдете из общественного транспорта и начнёте идти, приложение напомнит закрыть билет в MigAppka.</string>
+    <string name="sound_alarm">Звуковой сигнал</string>
+    <string name="alarm_selector_description">Звук сигнала: %1$s</string>
+    <string name="vibration">Вибрация</string>
+    <string name="system_default_alarm">Системный сигнал по умолчанию</string>
+    <string name="unavailable_alarm">Недоступный сигнал</string>
+    <string name="duplicate_alarm_title">%1$s (%2$d)</string>
+    <string name="enable_alert_method">Включите хотя бы один способ оповещения.</string>
+    <string name="watch_my_back">Следи за мной</string>
+    <string name="countdown_button">Отслеживание начнётся через %1$d с…</string>
+    <string name="stop">Стоп</string>
+    <string name="status_idle">Неактивно</string>
+    <string name="status_countdown">Обратный отсчёт</string>
+    <string name="status_registering">Ожидание регистрации</string>
+    <string name="status_monitoring">Отслеживание</string>
+    <string name="status_alerting">Оповещение</string>
+    <string name="loading_settings">Загрузка настроек…</string>
+    <string name="settings_read_failed">Не удалось загрузить настройки. Повторите попытку.</string>
+    <string name="settings_write_failed">Не удалось сохранить настройки. Прежние настройки сохранены. Повторите попытку.</string>
+    <string name="alarm_missing">Выбранный сигнал больше недоступен. Выберите доступный сигнал или выключите звук и включите вибрацию.</string>
+    <string name="no_usable_alarm">Нет доступных сигналов. Выключите звук и включите вибрацию.</string>
+    <string name="catalog_failed">Не удалось загрузить список сигналов. Повторите попытку или выключите звук и включите вибрацию.</string>
+    <string name="monitoring_unavailable">Отслеживание недоступно в этой сборке.</string>
+    <string name="retry">Повторить попытку</string>
+</resources>

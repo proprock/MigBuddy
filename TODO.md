@@ -28,14 +28,6 @@ Completed; see [DONE.md](DONE.md) and [session core behavior](docs/session-core.
 
 ## 3. Connect the passenger screen
 
-- [ ] **WD-010 — Render the single main screen** (SPEC §§2.1–2.2, 2.6, AC 1–3, 9)
-
-  **Needs** WD-004, WD-009. Use default English resources for the title MigBuddy, the exact introductory sentence from §2.1, Sound alarm, the alarm dropdown, Vibration, a compact status and one primary button. Bind a preview or fake state holder first. Follow system light and dark themes.
-
-  Disable the dropdown when sound is off. Explain why activation is unavailable when both switches are off. Lock preferences outside Idle. Render Watch my back, the live “Monitoring starts in 5 s…” countdown with cancellation, a pending registration status and Stop for Monitoring and Alerting.
-
-  **Verify** UI tests cover every state, button action, enabled control and countdown value. Inspect light and dark layouts at large font size on a small screen. All controls must remain reachable.
-
 - [ ] **WD-011 — Check prerequisites before starting** (SPEC §§2.5, 3, AC 10)
 
   **Needs** WD-002, WD-010. Declare applicable permissions from the version table. Request ACTIVITY_RECOGNITION and notification permission where required in response to activation. Check Play Services availability and whether required notifications can be shown. Explain denial, blocked settings or unavailable services with a recovery action. Return to Idle on failure.

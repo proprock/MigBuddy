@@ -87,3 +87,13 @@
   **Verify** use a fake catalog with duplicate titles, a removed alarm and no usable sounds. Check on a phone that the selected entry survives relaunch and matches the system alarm list.
 
   **Evidence:** `AlarmResolutionTest` (7 tests, 59 cumulative), six expected failing assertions before implementation then all green. `AndroidAlarmCatalogTest` passed on physical Pixel 10 Pro, Android 17: real system URI/title matched, selected reference saved and recovered from a reopened temporary DataStore, and catalog resolution succeeded. User alarm settings were not changed. Full build/test/lint succeeded (0 lint errors, 9 warnings).
+
+- [x] **WD-010 — Render the single main screen** (SPEC §§2.1–2.2, 2.6, AC 1–3, 9)
+
+  **Needs** WD-004, WD-009. Use default English resources for the title MigBuddy, the exact introductory sentence from §2.1, Sound alarm, the alarm dropdown, Vibration, a compact status and one primary button. Bind a preview or fake state holder first. Follow system light and dark themes.
+
+  Disable the dropdown when sound is off. Explain why activation is unavailable when both switches are off. Lock preferences outside Idle. Render Watch my back, the live “Monitoring starts in 5 s…” countdown with cancellation, a pending registration status and Stop for Monitoring and Alerting.
+
+  **Verify** UI tests cover every state, button action, enabled control and countdown value. Inspect light and dark layouts at large font size on a small screen. All controls must remain reachable.
+
+  **Evidence:** `PassengerControllerTest` (9 tests, 68 cumulative unit tests), `PassengerScreenTest` (12 tests) and `MainActivityTest` (live countdown survives activity recreation and can be cancelled) passed on the MigBuddy_API32 emulator, with the release build and lint (0 errors, 10 warnings). Light and dark layouts were inspected in the running app at the default size and at 320×480 dp with 2× font; all controls were reachable. Colours and shapes follow MigAppka screenshots supplied by the owner, without its logo or artwork. Poppins Regular and SemiBold (SIL OFL 1.1, from the Google Fonts repository) are bundled; Poppins has no Cyrillic, so Russian falls back to the system font. Polish and Russian screens were inspected during the countdown at the default size. The screen was not checked on a physical phone. No activity registration exists yet, so after the countdown the app returns to Idle and says monitoring is unavailable; WD-012 and WD-013 replace this.
