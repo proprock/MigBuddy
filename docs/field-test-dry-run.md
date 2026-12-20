@@ -22,7 +22,7 @@ Observed timeline:
 | --- | --- | --- |
 | Button press | 0 | |
 | Boarding | 60 | |
-| Intermediate stop 1 | 180–200 | no reminder, correct |
+| Stop on board 1 | 180–200 | no reminder, correct |
 | Exit (foot on platform) | 420 | |
 | First walking step | 424 | |
 | First perceptible reminder | 446.5 | vibration first, sound 0.3 s later |
@@ -75,7 +75,7 @@ Observed timeline:
 | --- | --- | --- |
 | Button press | 0 | |
 | Boarding | 30 | |
-| Intermediate stops 1–2 | 120, 210 | |
+| Stops on board 1–2 | 120, 210 | |
 | Exit | 300 | |
 | First walking step | 303 | |
 | First perceptible reminder | none | waited until 400 |

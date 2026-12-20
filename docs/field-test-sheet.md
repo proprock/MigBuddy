@@ -8,17 +8,19 @@ Agreed with the owner on 2026-12-21 before any field trial.
 
 | Target | Value |
 | --- | --- |
-| Journey coverage | At least **5 tram and 5 bus** qualifying journeys. Each journey must include at least one intermediate stop. At least 2 per mode must run with the **screen locked** from boarding to exit. |
+| Journey coverage | At least **5 tram and 5 bus** qualifying journeys. Each journey passes at least one stop where the passenger stays on board. At least 2 per mode must run with the **screen locked** from boarding to exit. |
 | Missed reminders | At most **1 miss in 10** qualifying exits, counted across both modes. |
-| False alarms | **0** reminders at an intermediate stop, while still on board, or without a ride. |
+| False alarms | **0** reminders while still on board (including at a stop where the passenger stays on board) or without a ride. |
 | Reminder latency (first walking step → first perceptible signal) | **Median ≤ 30 s** and **maximum ≤ 60 s** over trials that produced a reminder. |
 | Starting window | 10 s (WD-026 decides the release value). |
+
+**Every exit ends the ride.** The passenger stops the ticket on leaving a vehicle and activates a new one in the next vehicle, so a reminder is expected at every exit, transfers included. A transfer is therefore two trials, each with its own Watch my back session. A *stop on board* is only a vehicle stop at which the passenger does not leave.
 
 A trial **qualifies** when the passenger actually rode and left the vehicle and then walked.
 
 A **miss** is a qualifying trial with no reminder within 60 s of the first walking step.
 
-A **false alarm** is a reminder while still on board, at a stop the passenger did not leave the vehicle at, or in a journey without a ride.
+A **false alarm** is a reminder while still on board, including at a stop on board, or in a journey without a ride.
 
 If coverage is met but a target fails, record that result. WD-026 then compares windows or repeats trials. A release is not signed off on a failing target.
 
@@ -36,7 +38,7 @@ Use one timeline per trial. The **reference clock** is a stopwatch or a timestam
 | Time | How |
 | --- | --- |
 | Button press | Stopwatch start = 0 s. Also copy the Diagnostics `Activated` monotonic time. |
-| Boarding, each intermediate stop, exit (doors open, foot on platform) | Stopwatch lap. |
+| Boarding, each stop on board, exit (doors open, foot on platform) | Stopwatch lap. |
 | First walking step after leaving the vehicle | Stopwatch lap at the first deliberate step away from the doors. |
 | First perceptible reminder | Stopwatch lap when sound or vibration is first noticed. Note which one. |
 | App events | From Diagnostics: `Countdown completed`, `Subscription REGISTERED` (monitoring cutoff), each `Transition … event … received … delay …`, `Matched … pair …`, `Alarm started`. |
@@ -66,8 +68,8 @@ Observed timeline (stopwatch seconds after button press):
 | --- | --- | --- |
 | Button press | 0 | |
 | Boarding | | |
-| Intermediate stop 1 (doors open / close) | | |
-| Intermediate stop 2 … | | |
+| Stop on board 1 (doors open / close) | | |
+| Stop on board 2 … | | |
 | Exit (foot on platform) | | |
 | First walking step | | |
 | Standing after exit before walking (if any) | from __ to __ | |

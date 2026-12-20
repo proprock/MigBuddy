@@ -318,7 +318,7 @@
 
   **Evidence:**
   - **Agreed targets** (owner, 2026-12-21, before any trial), recorded in `docs/field-test-sheet.md`:
-    - at least 5 tram and 5 bus qualifying journeys, each with an intermediate stop and at least 2 per mode with a locked screen;
+    - at least 5 tram and 5 bus qualifying journeys, each passing a stop on board, and at least 2 per mode with a locked screen;
     - at most 1 missed reminder in 10 qualifying exits;
     - 0 false alarms;
     - from first walking step to first perceptible signal, median ≤ 30 s and maximum ≤ 60 s;

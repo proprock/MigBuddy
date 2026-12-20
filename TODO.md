@@ -48,7 +48,7 @@ Completed; see DONE.md.
 
 - [ ] **WD-025 — Collect tram and bus journey evidence** (SPEC §§2.3, 2.7, AC 4–8, 11, 12)
 
-  **Needs** WD-024. Begin at 10 seconds. Run real boarding and alighting on both modes, including screen-off and locked journeys. Observe intermediate stops, traffic lights, walking inside the vehicle, resumed travel, immediate walking after exit and standing after exit before walking. Mark when a reminder would actually be useful.
+  **Needs** WD-024. Begin at 10 seconds. Run real boarding and alighting on both modes, including screen-off and locked journeys. Observe stops on board, traffic lights, walking inside the vehicle, resumed travel, immediate walking after exit and standing after exit before walking. Mark when a reminder would actually be useful.
 
   **Verify** complete the sheet for every trial, including false alarms and missing events. Compare observed behavior with classifications and callback delays. Verify a stationary stop alone gives no reminder, a qualifying pair gives one, and Stop ends it. Preserve contrary observations for WD-026. File defects with unique IDs.
 
@@ -57,6 +57,14 @@ Completed; see DONE.md.
   **Needs** WD-024, WD-025. During qualifying real journeys, use an independent synchronized observation or local timestamped recording to capture the actual Watch my back button press, first walking step after leaving the vehicle, and first audible and/or perceptible reminder. Record the measurement method and its precision. Use the same timeline for the app's activation, monitoring cutoff, original WALKING ENTER event time, callback receipt and alert startup. Test both a foreground app and a locked Pixel 10 Pro; include repeated trials and missing reminders.
 
   **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). If the vehicle-exit evidence arrives later, account for that wait separately. Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
+
+- [ ] **WD-031 — Option to skip reminders at transfers** (future, after release; SPEC §5 candidate)
+
+  **Context.** Today every exit ends the ride: the passenger stops the ticket on leaving and activates a new one in the next vehicle, so the app reminds at every exit. The owner asked for a future checkbox to ignore intermediate stops, for example on rides where one ticket covers a transfer.
+
+  **Open questions before design:** how the app learns which exit is final (a time limit, a count of exits, or a manual Stop only); whether monitoring re-arms automatically after a skipped exit; how the option is shown on the passenger screen and in the notification.
+
+  **Verify** agree the behaviour with the owner, update SPEC, then add state machine and screen tests. Field-check a transfer ride with the option on and off.
 
 - [ ] **WD-026 — Select and document the production window** (SPEC §§2.3, 2.7, AC 11, 13)
 

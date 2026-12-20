@@ -100,7 +100,7 @@ The debug build shall provide a Diagnostics screen accessible from the main scre
 - Provide Copy Logs and Clear Logs actions to support analysis of experimental journeys.
 - Retain a bounded local debug log across ordinary process recreation. Detailed activity logs and experimental controls shall be disabled in release builds. Never upload diagnostic data automatically or record GPS coordinates, ticket data or personal identifiers.
 
-Calibration shall include real boarding and alighting, intermediate stops, walking inside vehicles, standing after alighting, and a locked screen. Compare event timestamp differences, callback delivery delays, false positives and missed detections across journeys. Record the results and select the production correlation window before release. If 10 seconds proves sufficient, retain it; otherwise adjust it based on evidence.
+Calibration shall include real boarding and alighting, stops where the passenger stays on board, walking inside vehicles, standing after alighting, and a locked screen. Compare event timestamp differences, callback delivery delays, false positives and missed detections across journeys. Record the results and select the production correlation window before release. If 10 seconds proves sufficient, retain it; otherwise adjust it based on evidence.
 
 ## 3. Technical requirements
 
@@ -128,7 +128,7 @@ Calibration shall include real boarding and alighting, intermediate stops, walki
 8. The passenger receives a reminder while another app is open or the screen is locked, where Android permits delivery.
 9. Sound and vibration preferences survive application restarts. Locale and theme changes are applied without restarting monitoring.
 10. A permission denial, unavailable Google Play Services, or registration failure results in an understandable error and an inactive session.
-11. The state machine is covered by unit tests for event ordering, timeout, reset, cancellation, and duplicate-event handling. Validate the detection and alert behavior on a physical Android device during walking, tram and bus journeys, including intermediate stops and screen-off operation.
+11. The state machine is covered by unit tests for event ordering, timeout, reset, cancellation, and duplicate-event handling. Validate the detection and alert behavior on a physical Android device during walking, tram and bus journeys, including stops where the passenger stays on board and screen-off operation.
 
 12. The debug Diagnostics screen displays received transitions and detection decisions with timestamps, including events received while the main screen is not visible. Logs can be copied and cleared, and the correlation window can be changed without rebuilding.
 13. The production correlation-window value is documented and justified by real-world calibration results; detailed diagnostics and experimental controls are absent from release builds.
