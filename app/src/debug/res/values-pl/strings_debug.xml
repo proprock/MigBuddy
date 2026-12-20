@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostyka</string>
+    <string name="diagnostics_state">Stan: %1$s</string>
+    <string name="diagnostics_active_window">Okno aktywnej sesji: %1$s</string>
+    <string name="diagnostics_evidence">Oczekujące wyjścia z pojazdu: %1$s\nOczekujące rozpoczęcia marszu: %2$s\nOstatni reset: %3$s</string>
+    <string name="diagnostics_window_label">Okno korelacji, sekundy</string>
+    <string name="diagnostics_window_hint">Obowiązuje od następnej aktywacji.</string>
+    <string name="diagnostics_window_locked">Zatrzymaj sesję, aby zmienić okno.</string>
+    <string name="diagnostics_window_save">Zapisz</string>
+    <string name="diagnostics_window_empty">Podaj liczbę sekund.</string>
+    <string name="diagnostics_window_not_number">Podaj pełne sekundy, tylko cyfry.</string>
+    <string name="diagnostics_window_not_positive">Okno musi wynosić co najmniej 1 sekundę.</string>
+    <string name="diagnostics_window_too_large">Okno może wynosić najwyżej %1$d s.</string>
+    <string name="diagnostics_storage_error">Nie udało się zapisać dziennika debugowania: %1$s. Nie wpływa to na monitorowanie.</string>
+    <string name="diagnostics_copy">Kopiuj logi</string>
+    <string name="diagnostics_clear">Wyczyść logi</string>
+    <string name="diagnostics_log_empty">Dziennik jest pusty.</string>
+</resources>

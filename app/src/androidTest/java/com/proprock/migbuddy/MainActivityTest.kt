@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.proprock.migbuddy.prerequisites.RequiredPermission
 import com.proprock.migbuddy.prerequisites.manifestName
@@ -51,5 +52,9 @@ class MainActivityTest {
         rule.onNodeWithTag("primary_action").assertTextContains("Stop").performClick()
         rule.waitUntilAtLeastOneExists(status and hasText("Inactive"), 5_000)
         rule.waitUntilAtLeastOneExists(button and hasText("Watch my back"), 2_000)
+    }
+
+    @Test fun debugBuildOffersDiagnostics() {
+        rule.onNodeWithTag("open_diagnostics").performScrollTo().assertTextContains("Diagnostics")
     }
 }

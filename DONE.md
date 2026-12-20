@@ -238,3 +238,20 @@
   - **Device tests.** `FileLogStorageTest` checks append, replace and read on the device. All 30 instrumentation tests passed on the API 29 emulator. There, a session started and then left behind Home with the screen off for 10 s was logged through MONITORING. After force-stop and reopening, the earlier entries were still in the file, followed by the interruption cleanup.
   - **Release builds** still use the no-op recorder.
   - **Not yet visible.** The storage error has no screen until WD-020, where it is checked on a device.
+
+- [x] **WD-020 — Add the debug Diagnostics screen** (SPEC §2.7, AC 12, 13)
+
+  **Needs** WD-019. Add a debug-only entry on the main screen. Show current state, pending evidence, active window and a live scrollable log. Provide Copy Logs and Clear Logs. Copy only on explicit action. Clearing the log must leave detection evidence intact.
+
+  Start with 10 seconds. Validate the seconds input against empty, nonpositive and overflowing values. As a proposed policy, edit only in Idle and snapshot the value at activation. Keep experimental settings separate from the release constant.
+
+  **Verify** change the window without rebuilding and replay a pair 11 seconds apart at settings of 10 and 12 seconds. Confirm only the second matches. Check live updates, copy contents, clear, recreation and events captured while backgrounded or locked.
+
+  **Evidence:**
+  - **Entry point.** Debug builds show a Diagnostics button at the end of the passenger screen. It comes from the debug source set through `DebugEntry`; release returns none. The release APK has no `DiagnosticsActivity` and no diagnostics strings (checked with aapt2).
+  - **Screen contents.** `DiagnosticsActivity` shows the live session state, the active session's window, pending vehicle-exit and walking times with the last reset, a storage-error message, Copy Logs (clipboard only on tap), Clear Logs and a live log that auto-scrolls. Clear only touches the log; detection evidence stays in the coordinator.
+  - **Window setting.** `WindowSetting` stores the experimental value in debug-only preferences, separate from `DEFAULT_WINDOW_NANOS`. It starts at 10 s and can be edited only while Idle. The coordinator now reads the window through a provider once per activation; release always supplies the constant. `parseWindowSeconds` rejects empty, non-numeric, nonpositive and too-large input (1–3600 s, including digit strings past `Long`).
+  - **Unit tests.** `WindowInputTest` covers input validation. `SessionCoordinatorTest.windowIsReadAtActivationOnly` replays a pair 11 s apart: no match at 10 s (even after changing the setting mid-session), a match at 12 s on the next activation. 158 unit tests in total.
+  - **Device tests on the API 29 emulator.** `DiagnosticsActivityTest` (4) covers live updates and copy to the clipboard, clear emptying the screen and file, validation messages and saving while Idle, and a storage failure shown while recording continues. `MainActivityTest.debugBuildOffersDiagnostics` checks the entry point. All 35 instrumentation tests passed.
+  - **Manual check.** A session started with the screen off was later opened in Diagnostics. It showed MONITORING, the 10 s window, empty evidence, a locked window editor and the countdown and registration entries recorded while the screen was off. It survived rotation.
+  - **Lint:** 0 errors in debug and release.

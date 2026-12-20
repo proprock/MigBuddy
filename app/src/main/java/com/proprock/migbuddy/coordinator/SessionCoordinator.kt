@@ -107,7 +107,8 @@ class SessionCoordinator(
     private val service: SessionService,
     private val outputs: AlertOutputs,
     private val notifications: SessionNotifications,
-    private val windowNanos: Long = DEFAULT_WINDOW_NANOS,
+    /** Read once per activation; debug builds may supply an experimental value. */
+    private val windowNanos: () -> Long = { DEFAULT_WINDOW_NANOS },
     private val ledger: CleanupLedger = MemoryCleanupLedger(),
     private val diagnostics: DiagnosticsRecorder = DiagnosticsRecorder.None,
 ) : SessionPort {
@@ -139,10 +140,11 @@ class SessionCoordinator(
 
     override fun start(choices: AlertChoices) = submit {
         failedCleanup.toList().forEach(transitions::unregister)
+        val window = windowNanos()
         if (machine.state == SessionState.Idle && (choices.sound || choices.vibration)) {
-            note(DiagnosticEvent.Activated(windowNanos, choices.sound, choices.vibration))
+            note(DiagnosticEvent.Activated(window, choices.sound, choices.vibration))
         }
-        dispatch(SessionInput.Start(choices, windowNanos))
+        dispatch(SessionInput.Start(choices, window))
     }
 
     override fun stop() = submit {

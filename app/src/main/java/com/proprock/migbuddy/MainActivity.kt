@@ -21,6 +21,7 @@ import com.google.android.gms.common.GoogleApiAvailability
 import com.proprock.migbuddy.prerequisites.PermissionResponse
 import com.proprock.migbuddy.prerequisites.RequiredPermission
 import com.proprock.migbuddy.prerequisites.manifestName
+import com.proprock.migbuddy.diagnostics.debugEntry
 import com.proprock.migbuddy.ui.MigBuddyTheme
 import com.proprock.migbuddy.ui.PassengerScreen
 import com.proprock.migbuddy.ui.PassengerViewModel
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
                     onPrimaryAction = viewModel::primaryAction,
                     onRetry = viewModel::load,
                     onRecover = ::recover,
+                    debugEntry = debugEntry(this),
                 )
             }
         }

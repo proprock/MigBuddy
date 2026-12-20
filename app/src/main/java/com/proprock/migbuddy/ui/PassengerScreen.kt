@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.proprock.migbuddy.DebugEntry
 import com.proprock.migbuddy.R
 import com.proprock.migbuddy.alarms.AlarmCatalogResult
 import com.proprock.migbuddy.alarms.AlarmOption
@@ -72,6 +74,7 @@ fun PassengerScreen(
     onPrimaryAction: () -> Unit,
     onRetry: () -> Unit = {},
     onRecover: (Recovery) -> Unit = {},
+    debugEntry: DebugEntry? = null,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
@@ -94,6 +97,9 @@ fun PassengerScreen(
                 DashedDivider()
                 AlertPreferences(state, onSoundChanged, onVibrationChanged, onAlarmSelected)
                 Messages(state, onRetry, onRecover)
+                debugEntry?.let {
+                    TextButton(onClick = it.open, modifier = Modifier.testTag("open_diagnostics")) { Text(it.label) }
+                }
             }
         }
         PrimaryActionPanel(state, onPrimaryAction)

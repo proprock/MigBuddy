@@ -12,6 +12,7 @@ import com.proprock.migbuddy.coordinator.HandlerScheduler
 import com.proprock.migbuddy.coordinator.PreferencesCleanupLedger
 import com.proprock.migbuddy.coordinator.SessionCoordinator
 import com.proprock.migbuddy.diagnostics.buildDiagnostics
+import com.proprock.migbuddy.diagnostics.buildWindowSource
 import com.proprock.migbuddy.notifications.SessionNotifier
 import com.proprock.migbuddy.session.MonotonicClock
 import com.proprock.migbuddy.transitions.GmsTransitionClient
@@ -38,6 +39,7 @@ class MigBuddyApplication : Application() {
             notifications = SessionNotifier(this),
             ledger = PreferencesCleanupLedger(this),
             diagnostics = buildDiagnostics(this),
+            windowNanos = buildWindowSource(this),
         )
         // Receivers run on the main thread, but posting keeps every input on the same ordered path.
         TransitionReports.sink = { report -> main.post { coordinator.onTransitionReport(report) } }

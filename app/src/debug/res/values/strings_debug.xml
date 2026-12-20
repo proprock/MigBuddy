@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_state">State: %1$s</string>
+    <string name="diagnostics_active_window">Active session window: %1$s</string>
+    <string name="diagnostics_evidence">Pending vehicle exits: %1$s\nPending walking starts: %2$s\nLast reset: %3$s</string>
+    <string name="diagnostics_window_label">Correlation window, seconds</string>
+    <string name="diagnostics_window_hint">Used from the next activation.</string>
+    <string name="diagnostics_window_locked">Stop the session to change the window.</string>
+    <string name="diagnostics_window_save">Save</string>
+    <string name="diagnostics_window_empty">Enter the number of seconds.</string>
+    <string name="diagnostics_window_not_number">Enter whole seconds, digits only.</string>
+    <string name="diagnostics_window_not_positive">The window must be at least 1 second.</string>
+    <string name="diagnostics_window_too_large">The window can be at most %1$d seconds.</string>
+    <string name="diagnostics_storage_error">The debug log could not be saved: %1$s. Monitoring is not affected.</string>
+    <string name="diagnostics_copy">Copy Logs</string>
+    <string name="diagnostics_clear">Clear Logs</string>
+    <string name="diagnostics_log_empty">The log is empty.</string>
+</resources>

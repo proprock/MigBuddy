@@ -473,4 +473,31 @@ class SessionCoordinatorTest {
         restarted.reconcile()
         assertEquals(1, recorded<DiagnosticEvent.Interrupted>().single().orphans)
     }
+
+    @Test fun windowIsReadAtActivationOnly() {
+        var setting = 10 * SECOND
+        val tunable = SessionCoordinator(
+            MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
+            windowNanos = { setting },
+        )
+        fun session(): SessionToken {
+            tunable.start(both)
+            time.advance(5)
+            tunable.onTransitionReport(TransitionReport.Registered(token))
+            time.advance(20)
+            return token
+        }
+        fun pair11sApart(session: SessionToken) {
+            val start = (tunable.view.value.state as SessionState.Monitoring).startedAtNanos
+            tunable.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to start + SECOND, TransitionKind.WALKING_ENTER to start + 12 * SECOND))
+        }
+        val first = session()
+        setting = 12 * SECOND // changed mid-session: the running session keeps 10 s
+        pair11sApart(first)
+        assertTrue(tunable.view.value.state is SessionState.Monitoring)
+        tunable.stop()
+        val second = session()
+        pair11sApart(second)
+        assertTrue(tunable.view.value.state is SessionState.Alerting)
+    }
 }

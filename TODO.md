@@ -36,14 +36,6 @@ Completed; see DONE.md.
 
 ## 5. Make field observations reproducible
 
-- [ ] **WD-020 — Add the debug Diagnostics screen** (SPEC §2.7, AC 12, 13)
-
-  **Needs** WD-019. Add a debug-only entry on the main screen. Show current state, pending evidence, active window and a live scrollable log. Provide Copy Logs and Clear Logs. Copy only on explicit action. Clearing the log must leave detection evidence intact.
-
-  Start with 10 seconds. Validate the seconds input against empty, nonpositive and overflowing values. As a proposed policy, edit only in Idle and snapshot the value at activation. Keep experimental settings separate from the release constant.
-
-  **Verify** change the window without rebuilding and replay a pair 11 seconds apart at settings of 10 and 12 seconds. Confirm only the second matches. Check live updates, copy contents, clear, recreation and events captured while backgrounded or locked.
-
 - [ ] **WD-021 — Complete localization and appearance checks** (SPEC §2.6, AC 9, 12)
 
   **Needs** WD-020. Audit all passenger and debug strings, including validation, errors, permission explanations, notification channels and actions, accessibility labels and countdown plurals. Use English default resources with Polish and Russian translations. Follow the system or app locale and system theme without an in-app language picker.
