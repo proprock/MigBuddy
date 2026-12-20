@@ -1,0 +1,13 @@
+# Session correlation and retention
+
+## Time base
+
+The portable state machine and Android Transition API exchange elapsed monotonic nanoseconds. The five-second countdown is measured against a single deadline. Human-facing countdowns use seconds; trial summaries use seconds or milliseconds. Event and callback receipt times are independent. Events before confirmed registration or later than their recorded receipt are invalid for the current session.
+
+## Ordering and evidence retention (WD-006)
+
+Google's [ActivityTransitionResult reference](https://developers.google.com/android/reference/com/google/android/gms/location/ActivityTransitionResult) specifies that a result's list is time-ordered and may contain historical events. The [ActivityTransitionEvent reference](https://developers.google.com/android/reference/com/google/android/gms/location/ActivityTransitionEvent) describes elapsed event timestamps and allows historical events. The [Android transition guide](https://developer.android.com/develop/sensors-and-location/location/transitions) describes per-result ordering and device-dependent recognition latency. These references establish neither a maximum delivery delay nor a total order across separate callbacks. The Pixel experiment (WD-002) also observed replay of previous events upon registration.
+
+The core sorts each batch by event timestamp. A vehicle-enter reset wins ties at the same timestamp; evidence at or before the latest reset is discarded, including delayed callbacks. An older reset never moves that cutoff backwards. If a reset arrives after an event with a later timestamp, the later event remains eligible. A valid pair after the reset must contain two events strictly later than the reset. A pair exactly the correlation window apart is eligible.
+
+A received timestamp alone cannot establish that an older unmatched event has no possible delayed partner. The core retains distinct unmatched timestamps in memory for the active session until a reset makes them ineligible, a match ends monitoring, or the session stops. It never uses elapsed receipt time as a retention deadline. An event pair outside the window is not a match; eligible timestamps can still match different delayed partners. When several partners qualify, choose the closest event, breaking ties by the earlier timestamp. An indefinitely long session with no resets can grow its in-memory sets with unique events. The core has no persistent movement history. If a later-delivered reset would have invalidated a match that already triggered, the core cannot retract a delivered reminder; this is a limitation of immediate alerting without a documented delivery bound. Calibrate on hardware before imposing a finite retention bound.

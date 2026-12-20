@@ -51,3 +51,13 @@
   **Verify** with a 10 s window, EXIT at +2 s and WALKING at +12 s match even when received together at +40 s. Reverse the order. Test one time unit outside the window, either event alone, unrelated activity, pre-activation events, a prior token and two events received together but far apart in event time.
 
   **Evidence:** `SessionCorrelationTest` (11 tests, 26 cumulative). Six positive/evidence assertions failed before the implementation, then all passed. Both event orders, inclusive boundary, delayed and unordered batches, cutoff, old token, unrelated and impossible future timestamps passed the full build/test/lint matrix. Alerting records the matched timestamps; platform effects are added by WD-007.
+
+- [x] **WD-006 — Expire evidence and handle resumed travel** (SPEC §2.3, AC 5, 6, 11)
+
+  **Needs** WD-005. Establish the ordering guarantees across callbacks from the platform references. Expire evidence only when later event times or a documented delivery bound rule out a valid partner. Never discard an entire delayed batch based on receipt time. If delivery can reorder events, document the retention policy and its limits and test it across batches.
+
+  On IN_VEHICLE ENTER before a match, clear both pending kinds and retain a reset cutoff so older evidence cannot revive the pair. Define deterministic handling for equal timestamps. Keep eligible new evidence when an older event expires.
+
+  **Verify** test EXIT → ENTER → WALKING and the reverse partial pair, a late pre-reset event, repeated same-kind events, an expired pair followed by a valid partner, and a valid pair split across delayed callbacks. Confirm a fresh pair after reset can still alert.
+
+  **Evidence:** `SessionEvidenceTest` (11 tests, 37 cumulative). Seven reset assertions failed before implementation, then all passed, including out-of-order batches, ties, late reset, deduplication, delayed callbacks and new matches. Full build/test/lint passed. See [retention policy and platform references](docs/session-core.md); there is no documented inter-callback delivery bound, so retention is session-scoped, with expiry at a reset, match or Stop.

@@ -24,14 +24,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
-- [ ] **WD-006 — Expire evidence and handle resumed travel** (SPEC §2.3, AC 5, 6, 11)
-
-  **Needs** WD-005. Establish the ordering guarantees across callbacks from the platform references. Expire evidence only when later event times or a documented delivery bound rule out a valid partner. Never discard an entire delayed batch based on receipt time. If delivery can reorder events, document the retention policy and its limits and test it across batches.
-
-  On IN_VEHICLE ENTER before a match, clear both pending kinds and retain a reset cutoff so older evidence cannot revive the pair. Define deterministic handling for equal timestamps. Keep eligible new evidence when an older event expires.
-
-  **Verify** test EXIT → ENTER → WALKING and the reverse partial pair, a late pre-reset event, repeated same-kind events, an expired pair followed by a valid partner, and a valid pair split across delayed callbacks. Confirm a fresh pair after reset can still alert.
-
 - [ ] **WD-007 — Make alerting and Stop idempotent** (SPEC §§2.2–2.5, AC 4, 7, 11)
 
   **Needs** WD-006. Commit Alerting on the first match before dispatching effects. Request unregistration and start the chosen outputs once. Ignore subsequent matches, including the rest of the same batch. Stop must invalidate the session, silence outputs, remove notifications, cancel work and clear evidence. Do not wait for remote cleanup to silence the phone.

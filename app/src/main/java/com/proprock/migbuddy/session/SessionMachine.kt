@@ -76,9 +76,13 @@ class SessionMachine(private val clock: MonotonicClock) {
         if (monitoring.session.token != input.token) return SessionUpdate(state)
 
         var evidence = monitoring.evidence
-        for (event in input.events.sortedBy { it.eventTimeNanos }) {
+        val ordered = input.events.sortedWith(compareBy<TransitionEvent> { it.eventTimeNanos }
+            .thenBy { if (it.kind == TransitionKind.VEHICLE_ENTER) 0 else 1 })
+        for (event in ordered) {
             val time = event.eventTimeNanos
             if (time < monitoring.startedAtNanos || time > input.receivedAtNanos) continue
+            val reset = evidence.resetAtNanos
+            if (reset != null && time <= reset) continue
             val window = monitoring.session.windowNanos
             when (event.kind) {
                 TransitionKind.VEHICLE_EXIT -> {
@@ -95,7 +99,15 @@ class SessionMachine(private val clock: MonotonicClock) {
                     }
                     evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
                 }
-                TransitionKind.VEHICLE_ENTER, TransitionKind.OTHER -> Unit
+                TransitionKind.VEHICLE_ENTER -> {
+                    // A reset may arrive late. Preserve only evidence from strictly after it.
+                    evidence = PendingEvidence(
+                        vehicleExitTimes = evidence.vehicleExitTimes.filter { it > time }.toSet(),
+                        walkingEnterTimes = evidence.walkingEnterTimes.filter { it > time }.toSet(),
+                        resetAtNanos = time,
+                    )
+                }
+                TransitionKind.OTHER -> Unit
             }
         }
         return change(monitoring.copy(evidence = evidence))
