@@ -178,7 +178,7 @@ Completed; see [DONE.md](DONE.md).
 
   **Needs** WD-022. Create an English calibration report template. Before trials agree with the owner on journey coverage and acceptable missed reminders, false alarms and delay. Record build, Android version, transport mode, screen state, window, observed boarding, exit and first walking times relative to session start, expected outcome and actual reminder time or absence.
 
-  Include space for event times, receipt delays, pair difference, reset reasons, Stop results and OS restrictions. Use anonymous trial numbers. Keep raw logs local and exclude locations and identifiers from shared results.
+  Include space for event times, receipt delays, pair difference, reset reasons, Stop results and OS restrictions. Include the timing fields required by WD-028. Use anonymous trial numbers. Keep raw logs local and exclude locations and identifiers from shared results.
 
   **Verify** dry-run one successful case and one missing-event case. Confirm the sheet captures a miss even when the log contains no transition and distinguishes a late callback from a wide event pair.
 
@@ -194,9 +194,15 @@ Completed; see [DONE.md](DONE.md).
 
   **Verify** complete the sheet for every trial, including false alarms and missing events. Compare observed behavior with classifications and callback delays. Verify a stationary stop alone gives no reminder, a qualifying pair gives one, and Stop ends it. Preserve contrary observations for WD-026. File defects with unique IDs.
 
+- [ ] **WD-028 — Measure end-to-end reminder latency on Pixel 10 Pro** (SPEC §§2.2–2.4, 2.7, AC 2, 8, 11, 12)
+
+  **Needs** WD-024, WD-025. During qualifying real journeys, use an independent synchronized observation or local timestamped recording to capture the actual Watch my back button press, first walking step after leaving the vehicle, and first audible and/or perceptible reminder. Record the measurement method and its precision. Use the same timeline for the app's activation, monitoring cutoff, original WALKING ENTER event time, callback receipt and alert startup. Test both a foreground app and a locked Pixel 10 Pro; include repeated trials and missing reminders.
+
+  **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). If the vehicle-exit evidence arrives later, account for that wait separately. Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
+
 - [ ] **WD-026 — Select and document the production window** (SPEC §§2.3, 2.7, AC 11, 13)
 
-  **Needs** WD-025. Compare the baseline against candidate windows using the same recorded event order and reset rules. Report trial counts, misses, false positives and reminder delays by mode and screen state. Separate missing classifications and blocked delivery from timing errors. Repeat field trials where the evidence is inconclusive.
+  **Needs** WD-025, WD-028. Compare the baseline against candidate windows using the same recorded event order and reset rules. Report trial counts, misses, false positives and reminder delays by mode and screen state. Separate missing classifications and blocked delivery from timing errors. Repeat field trials where the evidence is inconclusive.
 
   **Verify** compare results with WD-023 targets. Document the chosen seconds, tradeoff, limitations and evidence even if retaining 10 seconds. Set the release value and test its boundary on either side. If no setting meets the targets, keep release blocked and record the remaining issue. Step confirmation remains outside MVP.
 
@@ -222,6 +228,6 @@ Completed; see [DONE.md](DONE.md).
 | 8 | Another app and locked-screen delivery | WD-002, WD-017, WD-024–025 |
 | 9 | Preferences, locale and theme continuity | WD-008–010, WD-017, WD-021 |
 | 10 | Inactive state and actionable failures | WD-011–014, WD-017 |
-| 11 | Deterministic unit tests and physical journeys | WD-004–007, WD-022–025 |
+| 11 | Deterministic unit tests and physical journeys | WD-004–007, WD-022–025, WD-028 |
 | 12 | Background diagnostics, copy, clear and live tuning | WD-018–021, WD-024 |
 | 13 | Calibration report and release inspection | WD-026–027 |
