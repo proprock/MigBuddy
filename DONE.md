@@ -33,3 +33,13 @@
   **Verify** a fresh instance is Idle with no evidence or side effects. An inactive instance ignores callbacks. Starting with both alert methods off produces a validation result and no timer.
 
   **Evidence:** `SessionContractTest` (4 tests). Validation tests failed before implementation, then all passed. Debug/release builds and lint passed. The core is platform-independent and contains no Android calls.
+
+- [x] **WD-004 — Implement activation and cancellation** (SPEC §§2.1–2.2, AC 2, 3, 10)
+
+  **Needs** WD-003. On valid activation, allocate a new token, snapshot settings and clear prior evidence. Derive remaining seconds from a five-second monotonic deadline. Show 5 through 1. On expiry request registration once. Show a cancellable starting status until success. Only then enter Monitoring and establish the event cutoff.
+
+  Cancel the timer on a second tap. Invalidate the token on cancellation or failure. A late successful registration must cause cleanup of that registration without disturbing a newer session.
+
+  **Verify** advance fake time to 4.999 s and 5 s. Test a delayed tick, repeated expiry, cancellation at each stage, failure, late success after Stop and reactivation with a fresh token. No path reports Monitoring before success.
+
+  **Evidence:** `SessionActivationTest` (11 tests, 15 cumulative). All 11 assertions failed before implementation, then passed with the full build, unit and lint matrix. A registration in flight survives cancellation only as a token awaiting its result; late success emits cleanup for that token only.

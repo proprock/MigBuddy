@@ -24,14 +24,6 @@ Completed; see [DONE.md](DONE.md).
 
 ## 2. Make session behavior deterministic
 
-- [ ] **WD-004 — Implement activation and cancellation** (SPEC §§2.1–2.2, AC 2, 3, 10)
-
-  **Needs** WD-003. On valid activation, allocate a new token, snapshot settings and clear prior evidence. Derive remaining seconds from a five-second monotonic deadline. Show 5 through 1. On expiry request registration once. Show a cancellable starting status until success. Only then enter Monitoring and establish the event cutoff.
-
-  Cancel the timer on a second tap. Invalidate the token on cancellation or failure. A late successful registration must cause cleanup of that registration without disturbing a newer session.
-
-  **Verify** advance fake time to 4.999 s and 5 s. Test a delayed tick, repeated expiry, cancellation at each stage, failure, late success after Stop and reactivation with a fresh token. No path reports Monitoring before success.
-
 - [ ] **WD-005 — Correlate transitions using event time** (SPEC §2.3, AC 4, 5, 11)
 
   **Needs** WD-004. Accept only current-session events at or after the cutoff while Monitoring. Process each batch in event-time order. Record IN_VEHICLE EXIT and WALKING ENTER independently. Compare their absolute timestamp difference with the session window. Use an inclusive boundary as the proposed interpretation of “within”. No prior vehicle ENTER is required.
