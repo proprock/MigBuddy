@@ -21,9 +21,10 @@ import com.proprock.migbuddy.alarms.AlarmCatalogResult
 import com.proprock.migbuddy.alarms.AlarmOption
 import com.proprock.migbuddy.session.ActiveSession
 import com.proprock.migbuddy.session.AlertChoices
-import com.proprock.migbuddy.session.MatchedTransitions
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.session.SessionToken
+import com.proprock.migbuddy.session.TransitionEvent
+import com.proprock.migbuddy.session.TransitionKind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertTextEquals
@@ -37,7 +38,7 @@ class PassengerScreenTest {
 
     private val choices = AlertChoices(true, true, null)
     private val catalog = AlarmCatalogResult.Loaded(listOf(AlarmOption(null, null), AlarmOption("content://alarms/chime", "Chime")))
-    private val active = ActiveSession(SessionToken("test-session"), choices, 10_000_000_000L)
+    private val active = ActiveSession(SessionToken("test-session"), choices)
     private val idle = PassengerScreenState(choices = choices, catalog = catalog)
 
     @Test fun idleActionsAreAvailableAndForwardChoices() {
@@ -98,7 +99,7 @@ class PassengerScreenTest {
         val states = listOf(
             SessionState.Registering(active) to "Registration pending",
             SessionState.Monitoring(active, 5_000_000_000L) to "Monitoring",
-            SessionState.Alerting(active, MatchedTransitions(10_000_000_000L, 11_000_000_000L)) to "Alerting",
+            SessionState.Alerting(active, TransitionEvent(TransitionKind.WALKING_ENTER, 11_000_000_000L)) to "Alerting",
         )
         val state = mutableStateOf(idle.copy(session = states.first().first))
         var stops = 0
@@ -264,7 +265,7 @@ class PassengerScreenTest {
         rule.onNodeWithTag("countdown_decrease").assertIsNotEnabled()
         state = state.copy(choices = state.choices!!.copy(countdownSeconds = 60))
         rule.onNodeWithTag("countdown_increase").assertIsNotEnabled()
-        val session = ActiveSession(SessionToken("delay"), state.choices!!, 10_000_000_000L)
+        val session = ActiveSession(SessionToken("delay"), state.choices!!)
         state = state.copy(session = SessionState.Countdown(session, 0, 60))
         rule.onNodeWithTag("primary_action").assertTextContains("Monitoring starts in 60 seconds…")
         rule.onNodeWithTag("countdown_decrease").assertIsNotEnabled()

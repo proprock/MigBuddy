@@ -75,7 +75,7 @@ class AcceptanceTest {
     }
 
     private fun alarmPlaying() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
-    private fun alarmStarts() = DebugDiagnostics.create(context).entries.value.count { it.text.startsWith("Alarm started") }
+    private fun alarmStarts() = DebugDiagnostics.create(context).entries.value.count { it.contains(" Alarm: ") }
 
     /** AC 2: cancelling during the countdown never requests detection. */
     @Test fun cancelledCountdownRegistersNothing() {
@@ -98,13 +98,11 @@ class AcceptanceTest {
         assertTrue(notifications.activeNotifications.isEmpty())
     }
 
-    /** AC 5, 6: lone, distant and reset-separated evidence keeps monitoring without a reminder. */
-    @Test fun noMatchOrResetKeepsMonitoringSilently() {
+    /** AC 5: a vehicle exit without a vehicle entry, or a vehicle entry alone, keeps monitoring silently. */
+    @Test fun exitWithoutEntryKeepsMonitoringSilently() {
         val session = monitoring()
         deliver(session, TransitionKind.VEHICLE_EXIT to 1)
-        deliver(session, TransitionKind.WALKING_ENTER to 12) // 11 s apart: outside the 10 s window
-        // More than a window after the earlier evidence; the vehicle ENTER in between resets the pair.
-        deliver(session, TransitionKind.VEHICLE_EXIT to 40, TransitionKind.VEHICLE_ENTER to 41, TransitionKind.WALKING_ENTER to 42)
+        deliver(session, TransitionKind.VEHICLE_ENTER to 2)
         Thread.sleep(1_000)
         assertTrue(coordinator.view.value.state is SessionState.Monitoring)
         assertFalse(alarmPlaying())
@@ -112,7 +110,7 @@ class AcceptanceTest {
         assertTrue(FakePlayServices.removals.isEmpty())
     }
 
-    /** AC 4, 7: a duplicate or second matching batch gives one reminder and one unregistration. */
+    /** AC 4, 7: a duplicate or second alerting batch gives one reminder and one unregistration. */
     @Test fun duplicateDeliveryRemindsOnce() {
         val before = alarmStarts()
         val session = monitoring()

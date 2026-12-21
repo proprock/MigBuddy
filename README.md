@@ -33,7 +33,7 @@ The launcher opens the passenger screen. The passenger chooses an activation del
 
 ### Debug diagnostics
 
-Debug builds record each session decision (see `diagnostics/Diagnostics.kt`) into a bounded log at `files/diagnostics/log.txt` in the app's private storage, and mirror it to Logcat under `MigBuddyDiagnostics`. The log keeps the newest 2,000 entries in recording order and evicts the oldest first. Times are elapsed monotonic seconds since boot, so times from before and after a reboot cannot be compared. The log is never uploaded. Release builds record nothing.
+Debug builds record each session decision (see `diagnostics/Diagnostics.kt`) into a bounded log at `files/diagnostics/log.txt` in the app's private storage, and mirror it to Logcat under `MigBuddyDiagnostics`. The log keeps the newest 2,000 short lines in recording order and evicts the oldest first. Each line starts with the phone's local clock time when it was recorded, `yyyy-MM-dd HH:mm:ss`; a transition delivered at least a second late also shows its own event time. Lines written before WD-032 used monotonic seconds: press Clear Logs once after updating. The log is never uploaded. Release builds record nothing.
 
 See `docs/acceptance-tests.md` for the acceptance map. The default device suite replaces Google Play services with a scripted fake; the live registration test runs only with `-Pandroid.testInstrumentationRunnerArguments.liveServices=true`.
 

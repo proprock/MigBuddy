@@ -23,33 +23,27 @@ data class AlertChoices(
     val countdownSeconds: Int = DEFAULT_COUNTDOWN_SECONDS,
 )
 
-data class ActiveSession(val token: SessionToken, val choices: AlertChoices, val windowNanos: Long)
-
-data class PendingEvidence(
-    val vehicleExitTimes: Set<Long> = emptySet(),
-    val walkingEnterTimes: Set<Long> = emptySet(),
-    val resetAtNanos: Long? = null,
-)
+data class ActiveSession(val token: SessionToken, val choices: AlertChoices)
 
 sealed interface SessionState {
     data object Idle : SessionState
     data class Countdown(val session: ActiveSession, val deadlineNanos: Long, val remainingSeconds: Int) : SessionState
     data class Registering(val session: ActiveSession) : SessionState
+    /** [vehicleSeen] is set by a vehicle ENTER; only then does a vehicle EXIT alert. Walking always alerts. */
     data class Monitoring(
         val session: ActiveSession,
         val startedAtNanos: Long,
-        val evidence: PendingEvidence = PendingEvidence(),
+        val vehicleSeen: Boolean = false,
     ) : SessionState
-    data class Alerting(val session: ActiveSession, val match: MatchedTransitions) : SessionState
+    /** [trigger] is the walking start or vehicle exit that raised the reminder. */
+    data class Alerting(val session: ActiveSession, val trigger: TransitionEvent) : SessionState
 }
-
-data class MatchedTransitions(val vehicleExitNanos: Long, val walkingEnterNanos: Long)
 
 enum class TransitionKind { VEHICLE_EXIT, WALKING_ENTER, VEHICLE_ENTER, OTHER }
 data class TransitionEvent(val kind: TransitionKind, val eventTimeNanos: Long)
 
 sealed interface SessionInput {
-    data class Start(val choices: AlertChoices, val windowNanos: Long) : SessionInput
+    data class Start(val choices: AlertChoices) : SessionInput
     data class Stop(val token: SessionToken? = null) : SessionInput
     data class Tick(val token: SessionToken) : SessionInput
     data class RegistrationSucceeded(val token: SessionToken) : SessionInput
@@ -79,7 +73,6 @@ sealed interface SessionCommand {
 
 sealed interface SessionIssue {
     data object NoAlertMethods : SessionIssue
-    data object InvalidWindow : SessionIssue
     data object InvalidCountdown : SessionIssue
     data class RegistrationFailed(val reason: String) : SessionIssue
     data class PlatformFailure(val reason: String) : SessionIssue
@@ -97,19 +90,17 @@ data class SessionUpdate(
 
 /** Why the machine accepted or ignored one delivered transition. */
 enum class EventOutcome {
-    /** Kept as unmatched evidence. */
-    STORED,
-    MATCHED,
-    /** Vehicle ENTER cleared earlier evidence. */
-    RESET,
-    DUPLICATE,
+    /** Walking, or a vehicle exit after a vehicle entry: the reminder starts. */
+    ALERT,
+    /** Vehicle ENTER: a later vehicle exit will alert. */
+    VEHICLE_SEEN,
+    /** Vehicle EXIT with no vehicle ENTER seen in this session. */
+    NO_VEHICLE,
     BEFORE_MONITORING,
     /** Event time later than its receipt; the timestamp is invalid. */
     AFTER_RECEIPT,
-    /** Not later than the last reset. */
-    BEFORE_RESET,
-    /** Processed after the session already matched in this batch. */
-    AFTER_MATCH,
+    /** Processed after the session already alerted in this batch. */
+    AFTER_ALERT,
     /** Not one of the three subscribed transitions. */
     OTHER,
     /** Delivered for a session other than the active one. */
@@ -117,10 +108,9 @@ enum class EventOutcome {
     NOT_MONITORING,
 }
 
-/** [batchIndex] is the event's position as delivered; [partnerNanos] is set for [EventOutcome.MATCHED]. */
+/** [batchIndex] is the event's position as delivered. */
 data class EventDecision(
     val event: TransitionEvent,
     val batchIndex: Int,
     val outcome: EventOutcome,
-    val partnerNanos: Long? = null,
 )

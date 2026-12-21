@@ -11,7 +11,7 @@ Roles. The owner does everything on the phone itself: system settings, Do Not Di
 
 ## Controlled reminder helper
 
-The helper starts a session with the saved choices. After a wait, it injects a matching vehicle-exit and walking pair, then waits for Stop. It does not use live Play services, so the reminder does not depend on recognition.
+The helper starts a session with the saved choices. After a wait, it injects a vehicle exit and a walking start, which reminds, then waits for Stop. It does not use live Play services, so the reminder does not depend on recognition.
 
 ```bash
 adb -s <serial> shell am instrument -w -e manualTrigger true -e waitSeconds 30 -e holdSeconds 120 -e class com.proprock.migbuddy.testing.ManualReminderTrigger com.proprock.migbuddy.test/com.proprock.migbuddy.testing.MigBuddyTestRunner
@@ -28,7 +28,7 @@ Install both APKs first with `./gradlew :app:installDebug :app:installDebugAndro
 | # | Check | Input | Steps | Expected |
 | --- | --- | --- | --- | --- |
 | 1 | First-launch defaults (AC 1) | — | Only with the owner's OK, because it erases MigBuddy's saved choices: uninstall and install the debug build, then open the app. | Sound and vibration both on, the system default alarm selected, delay 5 s. |
-| 2 | Walking without a ride (AC 5) | Real | Start Watch my back, lock the phone, walk 5–10 min outdoors, then return to the app and press Stop. | No reminder. Diagnostics shows `WALKING_ENTER` and other entries received while locked, with outcome `STORED`. No `Matched`. |
+| 2 | Walking without a ride (AC 4) | Real | Start Watch my back, lock the phone, walk 5–10 min outdoors, then return to the app. | A reminder after the first walking steps. Diagnostics shows `Walking: ALERT` and `Alarm` lines received while locked. Press Stop. |
 | 3 | Locked screen (AC 7, 8) | Controlled | Run the helper with `waitSeconds 30` and lock the phone. | Sound and vibration while locked, plus the reminder notification on the lock screen. Stop from the notification ends both, and the notification disappears. |
 | 4 | Another app in front, MigAppka (AC 8) | Controlled | Run the helper, then open MigAppka yourself and stay on its screen. | The reminder starts over MigAppka. Stop from the notification shade. |
 | 5 | Screen off, return to app (AC 7) | Controlled | Run the helper, turn the screen off, and wait for the reminder. Turn the screen on, unlock, open MigBuddy and press Stop on the main screen. | The screen shows Alerting. Stop on the screen ends sound and vibration and removes the notification. |

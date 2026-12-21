@@ -1,18 +1,22 @@
 package com.proprock.migbuddy.diagnostics
 
+import com.proprock.migbuddy.session.EventOutcome
+import com.proprock.migbuddy.session.TransitionKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 
 /** Entries kept in memory and on disk; the oldest are evicted first. */
 const val DIAGNOSTICS_LOG_LIMIT = 2_000
 
-/** One formatted record; [atNanos] is the monotonic time it was recorded. */
-data class LogEntry(val atNanos: Long, val text: String) {
-    override fun toString() = "${seconds(atNanos)} $text"
-}
+private const val NANOS_PER_MILLI = 1_000_000L
+private const val MILLIS_PER_SECOND = 1_000L
+private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /** Private, line-oriented storage. Every call may throw; the log reports the failure. */
 interface LogStorage {
@@ -22,18 +26,22 @@ interface LogStorage {
 }
 
 /**
- * Bounded debug log, independent of any screen. Records are kept in recording order; delayed
- * batches keep their original event times in the text. Disk work runs in order on [io], so a
- * clear always lands after the appends recorded before it. Nothing is ever uploaded.
+ * Bounded debug log of short lines, `yyyy-MM-dd HH:mm:ss text`, independent of any screen. A line
+ * is stamped with the wall-clock time it was recorded; a transition delivered at least a second
+ * late also names its own event time. The stamp is fixed when recorded, so lines kept across a
+ * reboot stay correct. Disk work runs in order on [io], so a clear always lands after the appends
+ * recorded before it. Nothing is ever uploaded.
  */
 class DiagnosticsLog(
     private val storage: LogStorage,
     private val limit: Int = DIAGNOSTICS_LOG_LIMIT,
     private val io: Executor,
+    private val wallClockMillis: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
 ) : DiagnosticsRecorder {
     private val lock = Any()
-    private val mutableEntries = MutableStateFlow<List<LogEntry>>(emptyList())
-    val entries: StateFlow<List<LogEntry>> = mutableEntries.asStateFlow()
+    private val mutableEntries = MutableStateFlow<List<String>>(emptyList())
+    val entries: StateFlow<List<String>> = mutableEntries.asStateFlow()
     private val mutableError = MutableStateFlow<String?>(null)
     /** The last storage failure, cleared by the next successful disk operation. */
     val storageError: StateFlow<String?> = mutableError.asStateFlow()
@@ -43,7 +51,7 @@ class DiagnosticsLog(
 
     init {
         io.execute {
-            val loaded = disk { storage.read().mapNotNull(::parse) } ?: return@execute
+            val loaded = disk { storage.read().filter { it.isNotBlank() } } ?: return@execute
             synchronized(lock) {
                 if (clears > 0) return@execute
                 linesOnDisk = loaded.size
@@ -53,15 +61,17 @@ class DiagnosticsLog(
     }
 
     override fun record(record: DiagnosticRecord) {
-        val entry = LogEntry(record.atNanos, describe(record.event).replace('\t', ' ').replace('\n', ' '))
+        val now = wallClockMillis()
+        val text = describe(record, now, zone).replace('\n', ' ')
+        val entry = "${format(now, zone, STAMP)} $text"
         synchronized(lock) { mutableEntries.value = (mutableEntries.value + entry).takeLast(limit) }
         io.execute {
             disk {
-                storage.append("${entry.atNanos}\t${entry.text}")
+                storage.append(entry)
                 linesOnDisk++
                 if (linesOnDisk > limit * 2) {
                     val kept = synchronized(lock) { mutableEntries.value }
-                    storage.replace(kept.map { "${it.atNanos}\t${it.text}" })
+                    storage.replace(kept)
                     linesOnDisk = kept.size
                 }
             }
@@ -90,35 +100,54 @@ class DiagnosticsLog(
         mutableError.value = failure.message ?: failure.javaClass.simpleName
         null
     }
-
-    private fun parse(line: String): LogEntry? {
-        val tab = line.indexOf('\t')
-        if (tab <= 0) return null
-        val at = line.substring(0, tab).toLongOrNull() ?: return null
-        return LogEntry(at, line.substring(tab + 1))
-    }
 }
 
-internal fun seconds(nanos: Long): String = String.format(Locale.ROOT, "%.3f s", nanos / 1_000_000_000.0)
+private fun format(millis: Long, zone: ZoneId, pattern: DateTimeFormatter): String = pattern.format(Instant.ofEpochMilli(millis).atZone(zone))
 
-/** Human-readable text for one event; times are elapsed monotonic seconds. */
-fun describe(event: DiagnosticEvent): String = when (event) {
-    is DiagnosticEvent.Activated ->
-        "Activated countdown ${event.countdownSeconds} s window ${seconds(event.windowNanos)} sound=${event.sound} vibration=${event.vibration}"
-    is DiagnosticEvent.StateChanged -> "State ${event.from} -> ${event.to}"
-    DiagnosticEvent.CountdownCompleted -> "Countdown completed"
-    is DiagnosticEvent.Subscription -> "Subscription ${event.result}" + (event.reason?.let { ": $it" } ?: "")
+/** Short English text for one record; [wallMillis] is the wall-clock time matching [DiagnosticRecord.atNanos]. */
+fun describe(record: DiagnosticRecord, wallMillis: Long, zone: ZoneId): String = when (val event = record.event) {
+    is DiagnosticEvent.Activated -> "Button: pause ${event.countdownSeconds} s, " + methods(event.sound, event.vibration)
+    DiagnosticEvent.CountdownCompleted -> "Pause over"
+    is DiagnosticEvent.Subscription -> when (event.result) {
+        SubscriptionResult.REGISTERED -> "Monitoring started"
+        SubscriptionResult.REGISTRATION_FAILED -> "Subscription failed"
+        SubscriptionResult.REMOVED -> "Subscription removed"
+        SubscriptionResult.REMOVAL_FAILED -> "Subscription removal failed"
+    } + (event.reason?.let { ": $it" } ?: "")
     is DiagnosticEvent.Transition -> buildString {
-        append("Transition ${event.kind} event ${seconds(event.eventTimeNanos)} received ${seconds(event.receivedAtNanos)}")
-        append(" delay ${seconds(event.deliveryDelayNanos)} [${event.batchIndex + 1}/${event.batchSize}] ${event.outcome}")
-        event.pairDifferenceNanos?.let { append(" pair ${seconds(it)}") }
+        append("${event.kind.label()}: ${event.outcome.verdict()}")
+        val lateMillis = (event.receivedAtNanos - event.eventTimeNanos) / NANOS_PER_MILLI
+        if (lateMillis >= MILLIS_PER_SECOND) {
+            val eventMillis = wallMillis - (record.atNanos - event.eventTimeNanos) / NANOS_PER_MILLI
+            append(" (event ${format(eventMillis, zone, CLOCK)})")
+        }
     }
-    is DiagnosticEvent.Matched ->
-        "Matched exit ${seconds(event.vehicleExitNanos)} walking ${seconds(event.walkingEnterNanos)} pair ${seconds(event.pairDifferenceNanos)}"
     is DiagnosticEvent.AlarmStarted ->
-        "Alarm started sound=${event.sound} vibration=${event.vibration}" + if (event.failed.isEmpty()) "" else " failed=${event.failed}"
-    is DiagnosticEvent.Stopped -> "Stopped from ${event.source}"
+        "Alarm: " + methods(event.sound, event.vibration) + if (event.failed.isEmpty()) "" else ", failed ${event.failed.joinToString { it.name.lowercase() }}"
+    is DiagnosticEvent.Stopped -> "Stop (${event.source.name.lowercase()})"
     is DiagnosticEvent.Error -> "Error ${event.kind}" + (event.reason?.let { ": $it" } ?: "")
     is DiagnosticEvent.Interrupted -> "Interrupted session cleaned up (${event.orphans} subscription(s))"
     is DiagnosticEvent.MalformedDelivery -> "Malformed delivery: ${event.reason}"
+}
+
+private fun methods(sound: Boolean, vibration: Boolean): String =
+    listOfNotNull("sound".takeIf { sound }, "vibration".takeIf { vibration }).joinToString(", ").ifEmpty { "no alert methods" }
+
+private fun TransitionKind.label(): String = when (this) {
+    TransitionKind.VEHICLE_ENTER -> "Vehicle enter"
+    TransitionKind.VEHICLE_EXIT -> "Vehicle exit"
+    TransitionKind.WALKING_ENTER -> "Walking"
+    TransitionKind.OTHER -> "Other activity"
+}
+
+private fun EventOutcome.verdict(): String = when (this) {
+    EventOutcome.ALERT -> "ALERT"
+    EventOutcome.VEHICLE_SEEN -> "waiting for exit"
+    EventOutcome.NO_VEHICLE -> "ignored, no vehicle enter seen"
+    EventOutcome.BEFORE_MONITORING -> "ignored, before monitoring"
+    EventOutcome.AFTER_RECEIPT -> "ignored, event time after receipt"
+    EventOutcome.AFTER_ALERT -> "ignored, already alerted"
+    EventOutcome.OTHER -> "ignored"
+    EventOutcome.STALE_SESSION -> "ignored, old session"
+    EventOutcome.NOT_MONITORING -> "ignored, not monitoring"
 }

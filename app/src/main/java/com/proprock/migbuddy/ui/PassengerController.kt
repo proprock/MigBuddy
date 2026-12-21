@@ -56,7 +56,7 @@ class PassengerController(
         is SessionIssue.PlatformFailure -> PassengerNotice.SESSION_FAILED
         SessionIssue.MonitoringInterrupted -> PassengerNotice.MONITORING_INTERRUPTED
         // The screen prevents these inputs; nothing to explain.
-        SessionIssue.NoAlertMethods, SessionIssue.InvalidWindow, SessionIssue.InvalidCountdown -> null
+        SessionIssue.NoAlertMethods, SessionIssue.InvalidCountdown -> null
     }
 
     private fun alertNotice(failed: Set<AlertMethod>): PassengerNotice? = when (failed) {

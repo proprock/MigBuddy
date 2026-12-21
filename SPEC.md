@@ -43,21 +43,20 @@ Use the Google Play Services **Activity Recognition Transition API** as the prim
 
 The required detection events are:
 
-- `IN_VEHICLE` + `ACTIVITY_TRANSITION_EXIT`: the detected vehicle journey has ended.
 - `WALKING` + `ACTIVITY_TRANSITION_ENTER`: the user has started walking.
-
-Also subscribe to `IN_VEHICLE` + `ACTIVITY_TRANSITION_ENTER` to reset a pending exit detection when vehicle travel resumes.
+- `IN_VEHICLE` + `ACTIVITY_TRANSITION_ENTER`: a vehicle journey has started during monitoring.
+- `IN_VEHICLE` + `ACTIVITY_TRANSITION_EXIT`: the detected vehicle journey has ended.
 
 Detection algorithm:
 
 1. Start a new session when the user presses Watch my back. Wait the chosen activation delay (5 seconds by default) before accepting detection events.
-2. Clear any pending event flags from previous sessions. Ignore transitions whose event timestamps precede activation of monitoring.
-3. While monitoring, record each of the two required transitions independently, in either order. The vehicle EXIT event itself is sufficient evidence of a preceding vehicle activity; an earlier vehicle ENTER event is not mandatory.
-4. Trigger an alert only when both required transitions have been received and the difference between their event timestamps falls within a configurable correlation window. Use 10 seconds as an initial experimental setting, not a finalized requirement. Determine the production value empirically from real tram and bus journeys, balancing missed detections against false alarms. Do not rely solely on callback arrival times, because transitions may be delivered together or with a delay.
-5. Expire unmatched transition evidence when it can no longer form a valid pair, accounting for delayed or batched callback delivery. If a new `IN_VEHICLE` ENTER event occurs before the pair is completed, clear pending exit/walking evidence and continue monitoring.
+2. Each session starts with its vehicle flag cleared. Ignore transitions from other sessions and transitions whose event timestamps precede activation of monitoring.
+3. While monitoring, a `WALKING` ENTER triggers the reminder whether or not a vehicle was seen.
+4. A `IN_VEHICLE` ENTER sets the session's vehicle flag. While it is set, a `IN_VEHICLE` EXIT also triggers the reminder. Without the flag, a vehicle EXIT is logged and ignored.
+5. Process each delivered batch in event-time order; at equal timestamps a vehicle ENTER comes first. Transitions may be delivered together or with a delay, so never order them by callback arrival.
 6. Trigger the reminder once per session, switch to Alerting, and unregister the activity-transition subscription.
 
-A stationary vehicle at a traffic light or stop must not, by itself, trigger an alert. Activity Recognition is probabilistic; false classification and delayed transitions are possible. Real-world testing must establish acceptable behavior before release. If classification accuracy is inadequate, consider optional step-detector confirmation as a later enhancement, not an MVP dependency.
+A stationary vehicle at a traffic light or stop must not, by itself, trigger an alert. Walking inside a vehicle can trigger one; field trials measure how often (WD-025). Activity Recognition is probabilistic; false classification and delayed transitions are possible. Real-world testing must establish acceptable behavior before release. If classification accuracy is inadequate, consider optional step-detector confirmation as a later enhancement, not an MVP dependency.
 
 ### 2.4 Alert behavior
 
@@ -88,19 +87,17 @@ Automatically select the language according to the Android system/app locale. Al
 
 Support automatic switching between system light and dark themes. Theme changes must not interrupt an active monitoring session.
 
-### 2.7 Debug logging and experimental calibration
+### 2.7 Debug logging and field trials
 
 The debug build shall provide a Diagnostics screen accessible from the main screen. It shall include:
 
-- A configurable correlation window in seconds, available only in debug builds, so that different settings can be tested without rebuilding the application. Start experimentation at 10 seconds.
-- A live, scrollable chronological event log, including events received while the app was in the background or the screen was locked.
-- For every received activity transition, log the activity type, transition type, original event timestamp, callback receipt timestamp and delivery delay (using a consistent monotonic time base for elapsed-time calculations).
-- Log session activation, countdown completion, subscription results, state changes, matched and unmatched transitions, event-pair time differences, window expiration, evidence resets, alarm activation, cancellation and errors. Include the reason for each detection decision, including rejected or stale events.
-- Show the current monitoring state, active correlation-window value and pending event evidence.
+- A live, scrollable event log of short English lines, `yyyy-MM-dd HH:mm:ss text`, stamped with the local wall-clock time when the line was recorded. It includes events received while the app was in the background or the screen was locked.
+- Log the button press with the chosen delay and alert methods, the end of the delay, subscription results, every received transition with its decision, alarm activation, Stop with its source, and errors. Name the reason for each ignored transition, including stale or early events. A transition received at least a second after its event time also names the event's own clock time.
+- Show the current monitoring state and whether a vehicle entry has been seen.
 - Provide Copy Logs and Clear Logs actions to support analysis of experimental journeys.
 - Retain a bounded local debug log across ordinary process recreation. Detailed activity logs and experimental controls shall be disabled in release builds. Never upload diagnostic data automatically or record GPS coordinates, ticket data or personal identifiers.
 
-Calibration shall include real boarding and alighting, stops where the passenger stays on board, walking inside vehicles, standing after alighting, and a locked screen. Compare event timestamp differences, callback delivery delays, false positives and missed detections across journeys. Record the results and select the production correlation window before release. If 10 seconds proves sufficient, retain it; otherwise adjust it based on evidence.
+Field trials shall include real boarding and alighting, stops where the passenger stays on board, walking inside vehicles, standing after alighting, and a locked screen. Compare callback delivery delays, false positives and missed detections across journeys, and record the results before release.
 
 ## 3. Technical requirements
 
@@ -113,7 +110,7 @@ Calibration shall include real boarding and alighting, stops where the passenger
 - Request the `ACTIVITY_RECOGNITION` runtime permission. Request notification permission where required and declare vibration and foreground-service permissions as applicable.
 - Persist alarm settings locally (e.g., using Jetpack DataStore).
 - Use a discrete state machine for session logic. Keep activity recognition, alert delivery, settings persistence, and UI responsibilities separate.
-- No GPS, location history, network backend, account, analytics, or access to MigAppka ticket data is required. Do not collect persistent movement data in release builds or transmit user movement data. Debug-only activity transition logs are permitted locally for calibration as described in Section 2.7.
+- No GPS, location history, network backend, account, analytics, or access to MigAppka ticket data is required. Do not collect persistent movement data in release builds or transmit user movement data. Debug-only activity transition logs are permitted locally for field trials as described in Section 2.7.
 - Use English for source code, comments, and technical documentation.
 
 ## 4. Acceptance criteria
@@ -121,17 +118,17 @@ Calibration shall include real boarding and alighting, stops where the passenger
 1. On first launch, both alert methods are enabled, a system alarm sound is selected by default, and the activation delay is 5 seconds.
 2. Watch my back begins a visible countdown of the chosen activation delay (five seconds by default). Pressing the button during the countdown cancels it without starting detection.
 3. After the countdown, the button reads Stop and monitoring becomes active only after successful registration.
-4. Either event order (`IN_VEHICLE EXIT` followed by `WALKING ENTER`, or the reverse) triggers one reminder if the events satisfy the correlation window.
-5. Walking alone, vehicle exit alone, standing still, or a stale event from an earlier session does not trigger a reminder.
-6. If vehicle travel resumes before completion of the event pair, pending detection evidence is cleared.
+4. `WALKING ENTER` triggers one reminder, with or without an earlier vehicle entry. After `IN_VEHICLE ENTER`, `IN_VEHICLE EXIT` also triggers one reminder.
+5. A vehicle exit without a vehicle entry in the same session, standing still, an event from before monitoring, or a stale event from an earlier session does not trigger a reminder.
+6. A vehicle entry alone does not trigger a reminder; it only allows a later vehicle exit to trigger one.
 7. Enabled alert methods operate independently. Stop cancels all monitoring and alerts from the main screen or notification.
 8. The passenger receives a reminder while another app is open or the screen is locked, where Android permits delivery.
 9. Sound and vibration preferences survive application restarts. Locale and theme changes are applied without restarting monitoring.
 10. A permission denial, unavailable Google Play Services, or registration failure results in an understandable error and an inactive session.
-11. The state machine is covered by unit tests for event ordering, timeout, reset, cancellation, and duplicate-event handling. Validate the detection and alert behavior on a physical Android device during walking, tram and bus journeys, including stops where the passenger stays on board and screen-off operation.
+11. The state machine is covered by unit tests for event ordering, the vehicle flag, cancellation, and duplicate-event handling. Validate the detection and alert behavior on a physical Android device during walking, tram and bus journeys, including stops where the passenger stays on board and screen-off operation.
 
-12. The debug Diagnostics screen displays received transitions and detection decisions with timestamps, including events received while the main screen is not visible. Logs can be copied and cleared, and the correlation window can be changed without rebuilding.
-13. The production correlation-window value is documented and justified by real-world calibration results; detailed diagnostics and experimental controls are absent from release builds.
+12. The debug Diagnostics screen displays received transitions and detection decisions with timestamps, including events received while the main screen is not visible. Logs can be copied and cleared.
+13. Field-trial results for the detection rule are documented; detailed diagnostics are absent from release builds.
 
 ## 5. Out of scope for MVP
 

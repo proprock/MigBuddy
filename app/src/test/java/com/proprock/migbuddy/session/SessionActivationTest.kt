@@ -16,21 +16,21 @@ internal class SessionFixture {
     val machine = SessionMachine(clock)
     val choices = AlertChoices(true, true, "alarm-reference")
 
-    fun start(window: Long = 10 * SECOND): SessionState.Countdown {
-        val state = machine.dispatch(SessionInput.Start(choices, window)).state
+    fun start(): SessionState.Countdown {
+        val state = machine.dispatch(SessionInput.Start(choices)).state
         assertTrue("Expected Countdown after valid activation", state is SessionState.Countdown)
         return state as SessionState.Countdown
     }
 
-    fun register(window: Long = 10 * SECOND): SessionToken {
-        val countdown = start(window)
+    fun register(): SessionToken {
+        val countdown = start()
         clock.time = countdown.deadlineNanos
         machine.dispatch(SessionInput.Tick(countdown.session.token))
         return countdown.session.token
     }
 
-    fun monitor(window: Long = 10 * SECOND): SessionState.Monitoring {
-        val token = register(window)
+    fun monitor(): SessionState.Monitoring {
+        val token = register()
         val state = machine.dispatch(SessionInput.RegistrationSucceeded(token)).state
         assertTrue("Expected Monitoring after successful registration", state is SessionState.Monitoring)
         return state as SessionState.Monitoring
@@ -42,13 +42,12 @@ class SessionActivationTest {
     fun activationSnapshotsSettingsAndSchedulesFiveSeconds() {
         val f = SessionFixture()
         f.clock.time = 23 * SECOND
-        val result = f.machine.dispatch(SessionInput.Start(f.choices, 12 * SECOND))
+        val result = f.machine.dispatch(SessionInput.Start(f.choices))
         assertTrue(result.state is SessionState.Countdown)
         val countdown = result.state as SessionState.Countdown
         assertEquals(5, countdown.remainingSeconds)
         assertEquals(28 * SECOND, countdown.deadlineNanos)
         assertEquals(f.choices, countdown.session.choices)
-        assertEquals(12 * SECOND, countdown.session.windowNanos)
         assertEquals(listOf(SessionCommand.ScheduleCountdown(countdown.session.token, 28 * SECOND)), result.commands)
     }
 
@@ -91,7 +90,7 @@ class SessionActivationTest {
     }
 
     @Test
-    fun registrationSuccessSetsCutoffAndClearsEvidence() {
+    fun registrationSuccessSetsCutoffAndIgnoresEarlierEvents() {
         val f = SessionFixture()
         val token = f.register()
         f.clock.time = 7 * SECOND
@@ -100,7 +99,7 @@ class SessionActivationTest {
         val result = f.machine.dispatch(SessionInput.RegistrationSucceeded(token))
         val monitoring = result.state as SessionState.Monitoring
         assertEquals(7 * SECOND, monitoring.startedAtNanos)
-        assertEquals(PendingEvidence(), monitoring.evidence)
+        assertEquals(false, monitoring.vehicleSeen)
         assertTrue(result.commands.isEmpty())
     }
 
@@ -165,7 +164,7 @@ class SessionActivationTest {
     fun repeatedActivationDoesNotReplaceCurrentSession() {
         val f = SessionFixture()
         val initial = f.start()
-        val result = f.machine.dispatch(SessionInput.Start(AlertChoices(false, true, null), SECOND))
+        val result = f.machine.dispatch(SessionInput.Start(AlertChoices(false, true, null)))
         assertEquals(initial, result.state)
         assertTrue(result.commands.isEmpty())
     }
@@ -173,7 +172,7 @@ class SessionActivationTest {
     @Test fun countdownUsesTheChosenDelay() {
         val f = SessionFixture()
         val choices = f.choices.copy(countdownSeconds = 8)
-        val countdown = f.machine.dispatch(SessionInput.Start(choices, 10 * SECOND)).state as SessionState.Countdown
+        val countdown = f.machine.dispatch(SessionInput.Start(choices)).state as SessionState.Countdown
         assertEquals(8, countdown.remainingSeconds)
         assertEquals(f.clock.time + 8 * SECOND, countdown.deadlineNanos)
     }
@@ -181,7 +180,7 @@ class SessionActivationTest {
     @Test fun delayOutsideTheAllowedRangeIsRejected() {
         for (seconds in listOf(MIN_COUNTDOWN_SECONDS - 1, MAX_COUNTDOWN_SECONDS + 1)) {
             val f = SessionFixture()
-            val update = f.machine.dispatch(SessionInput.Start(f.choices.copy(countdownSeconds = seconds), 10 * SECOND))
+            val update = f.machine.dispatch(SessionInput.Start(f.choices.copy(countdownSeconds = seconds)))
             assertEquals(SessionState.Idle, update.state)
             assertEquals(SessionIssue.InvalidCountdown, update.issue)
         }

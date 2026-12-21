@@ -4,7 +4,6 @@ import com.proprock.migbuddy.alerts.AlertFailure
 import com.proprock.migbuddy.diagnostics.DiagnosticEvent
 import com.proprock.migbuddy.diagnostics.DiagnosticRecord
 import com.proprock.migbuddy.diagnostics.DiagnosticsRecorder
-import com.proprock.migbuddy.diagnostics.Phase
 import com.proprock.migbuddy.diagnostics.StopSource
 import com.proprock.migbuddy.diagnostics.SubscriptionResult
 import com.proprock.migbuddy.session.ActiveSession
@@ -18,16 +17,12 @@ import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.session.SessionToken
 import com.proprock.migbuddy.session.SessionUpdate
 import com.proprock.migbuddy.transitions.TransitionReport
-import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val NANOS_PER_SECOND = 1_000_000_000L
-
-/** Initial experimental correlation window (SPEC §2.3); WD-026 decides the release value. */
-const val DEFAULT_WINDOW_NANOS = 10 * NANOS_PER_SECOND
 
 fun interface Cancellable { fun cancel() }
 
@@ -107,8 +102,6 @@ class SessionCoordinator(
     private val service: SessionService,
     private val outputs: AlertOutputs,
     private val notifications: SessionNotifications,
-    /** Read once per activation; debug builds may supply an experimental value. */
-    private val windowNanos: () -> Long = { DEFAULT_WINDOW_NANOS },
     private val ledger: CleanupLedger = MemoryCleanupLedger(),
     private val diagnostics: DiagnosticsRecorder = DiagnosticsRecorder.None,
 ) : SessionPort {
@@ -148,11 +141,10 @@ class SessionCoordinator(
 
     override fun start(choices: AlertChoices) = submit {
         failedCleanup.toList().forEach(transitions::unregister)
-        val window = windowNanos()
         if (machine.state == SessionState.Idle && (choices.sound || choices.vibration)) {
-            note(DiagnosticEvent.Activated(window, choices.sound, choices.vibration, choices.countdownSeconds))
+            note(DiagnosticEvent.Activated(choices.sound, choices.vibration, choices.countdownSeconds))
         }
-        dispatch(SessionInput.Start(choices, window))
+        dispatch(SessionInput.Start(choices))
     }
 
     override fun stop() = submit {
@@ -284,28 +276,10 @@ class SessionCoordinator(
     private fun noteUpdate(input: SessionInput, previous: SessionState, update: SessionUpdate) {
         if (input is SessionInput.Transitions) {
             for (decision in update.decisions) {
-                val time = decision.event.eventTimeNanos
-                note(
-                    DiagnosticEvent.Transition(
-                        kind = decision.event.kind,
-                        eventTimeNanos = time,
-                        receivedAtNanos = input.receivedAtNanos,
-                        deliveryDelayNanos = input.receivedAtNanos - time,
-                        batchIndex = decision.batchIndex,
-                        batchSize = input.events.size,
-                        outcome = decision.outcome,
-                        pairDifferenceNanos = decision.partnerNanos?.let { abs(time - it) },
-                    ),
-                )
+                note(DiagnosticEvent.Transition(decision.event.kind, decision.event.eventTimeNanos, input.receivedAtNanos, decision.outcome))
             }
         }
-        val current = update.state
-        if (previous is SessionState.Countdown && current is SessionState.Registering) note(DiagnosticEvent.CountdownCompleted)
-        if (current is SessionState.Alerting && previous !is SessionState.Alerting) {
-            val match = current.match
-            note(DiagnosticEvent.Matched(match.vehicleExitNanos, match.walkingEnterNanos, abs(match.walkingEnterNanos - match.vehicleExitNanos)))
-        }
-        if (previous.phase != current.phase) note(DiagnosticEvent.StateChanged(previous.phase, current.phase))
+        if (previous is SessionState.Countdown && update.state is SessionState.Registering) note(DiagnosticEvent.CountdownCompleted)
         update.issue?.let { note(DiagnosticEvent.Error(it::class.simpleName ?: "Unknown", it.reason)) }
     }
 
@@ -330,15 +304,6 @@ private val SessionState.token: SessionToken?
         is SessionState.Registering -> session.token
         is SessionState.Monitoring -> session.token
         is SessionState.Alerting -> session.token
-    }
-
-private val SessionState.phase: Phase
-    get() = when (this) {
-        SessionState.Idle -> Phase.IDLE
-        is SessionState.Countdown -> Phase.COUNTDOWN
-        is SessionState.Registering -> Phase.REGISTERING
-        is SessionState.Monitoring -> Phase.MONITORING
-        is SessionState.Alerting -> Phase.ALERTING
     }
 
 private val SessionIssue.reason: String?

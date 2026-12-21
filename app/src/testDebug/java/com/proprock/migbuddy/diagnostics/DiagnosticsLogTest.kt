@@ -7,9 +7,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.time.ZoneOffset
 import java.util.concurrent.Executor
 
 private const val SECOND = 1_000_000_000L
+/** 2026-12-21 14:05:03 UTC. */
+private const val WALL = 1_797_861_903_000L
 
 class DiagnosticsLogTest {
     private class FakeStorage : LogStorage {
@@ -30,51 +33,73 @@ class DiagnosticsLogTest {
 
     private val storage = FakeStorage()
     private val direct = Executor { it.run() }
+    private var wall = WALL
 
+    private fun log(limit: Int = 10, io: Executor = direct) =
+        DiagnosticsLog(storage, limit = limit, io = io, wallClockMillis = { wall }, zone = ZoneOffset.UTC)
     private fun record(n: Int) = DiagnosticRecord(n * SECOND, DiagnosticEvent.Interrupted(n))
-    private fun DiagnosticsLog.texts() = entries.value.map { it.text }
+    private fun line(n: Int) = "2026-12-21 14:05:03 Interrupted session cleaned up ($n subscription(s))"
 
     @Test fun exceedingTheLimitEvictsOldestFirst() {
-        val log = DiagnosticsLog(storage, limit = 3, io = direct)
+        val log = log(limit = 3)
         (1..5).forEach { log.record(record(it)) }
-        assertEquals(listOf(3L, 4L, 5L).map { it * SECOND }, log.entries.value.map { it.atNanos })
-        assertEquals(3, DiagnosticsLog(storage, limit = 3, io = direct).entries.value.size)
+        assertEquals(listOf(line(3), line(4), line(5)), log.entries.value)
+        assertEquals(3, log(limit = 3).entries.value.size)
     }
 
-    @Test fun reopeningRestoresEntriesInRecordingOrder() {
-        val log = DiagnosticsLog(storage, limit = 10, io = direct)
-        // A delayed batch is recorded after newer records; its original event time stays in the text.
+    @Test fun linesAreStampedWithTheWallClockAtRecording() {
+        val log = log()
+        log.record(DiagnosticRecord(5 * SECOND, DiagnosticEvent.Activated(sound = true, vibration = false, countdownSeconds = 5)))
+        wall += 5_000
+        log.record(DiagnosticRecord(10 * SECOND, DiagnosticEvent.CountdownCompleted))
+        assertEquals(listOf("2026-12-21 14:05:03 Button: pause 5 s, sound", "2026-12-21 14:05:08 Pause over"), log.entries.value)
+    }
+
+    @Test fun reopeningRestoresTheSameLines() {
+        val log = log()
         log.record(record(5))
-        log.record(DiagnosticRecord(6 * SECOND, transition(eventSeconds = 2, receivedSeconds = 6)))
-        val reopened = DiagnosticsLog(storage, limit = 10, io = direct)
-        assertEquals(log.texts(), reopened.texts())
-        assertEquals(listOf(5 * SECOND, 6 * SECOND), reopened.entries.value.map { it.atNanos })
-        assertTrue(reopened.texts()[1].contains("event 2.000 s"))
+        log.record(DiagnosticRecord(40 * SECOND, transition(eventSeconds = 12, receivedSeconds = 40)))
+        assertEquals(log.entries.value, log().entries.value)
+    }
+
+    @Test fun lateTransitionNamesItsOwnEventTime() {
+        val text = describe(DiagnosticRecord(40 * SECOND, transition(eventSeconds = 12, receivedSeconds = 40)), WALL, ZoneOffset.UTC)
+        assertEquals("Walking: ALERT (event 14:04:35)", text)
+    }
+
+    @Test fun promptTransitionHasOnlyItsVerdict() {
+        val event = transition(eventSeconds = 12, receivedSeconds = 12, kind = TransitionKind.VEHICLE_ENTER, outcome = EventOutcome.VEHICLE_SEEN)
+        assertEquals("Vehicle enter: waiting for exit", describe(DiagnosticRecord(12 * SECOND, event), WALL, ZoneOffset.UTC))
+    }
+
+    @Test fun ignoredExitNamesItsReason() {
+        val event = transition(eventSeconds = 12, receivedSeconds = 12, kind = TransitionKind.VEHICLE_EXIT, outcome = EventOutcome.NO_VEHICLE)
+        assertEquals("Vehicle exit: ignored, no vehicle enter seen", describe(DiagnosticRecord(12 * SECOND, event), WALL, ZoneOffset.UTC))
     }
 
     @Test fun clearRemovesMemoryAndStorageAndStaysClearedAfterReopen() {
-        val log = DiagnosticsLog(storage, limit = 10, io = direct)
+        val log = log()
         log.record(record(1))
         log.clear()
         assertTrue(log.entries.value.isEmpty())
-        assertTrue(DiagnosticsLog(storage, limit = 10, io = direct).entries.value.isEmpty())
+        assertTrue(log().entries.value.isEmpty())
     }
 
     @Test fun recordsArrivingAroundClearKeepOnlyLaterOnes() {
         val io = QueuedExecutor()
-        storage.lines += "0\tLoaded earlier"
-        val log = DiagnosticsLog(storage, limit = 10, io = io)
+        storage.lines += "2026-12-20 10:00:00 Loaded earlier"
+        val log = log(io = io)
         io.runAll()
         log.record(record(1))
         log.clear()
         log.record(record(2))
-        assertEquals(listOf(2 * SECOND), log.entries.value.map { it.atNanos })
+        assertEquals(listOf(line(2)), log.entries.value)
         io.runAll()
-        assertEquals(listOf(2 * SECOND), DiagnosticsLog(storage, limit = 10, io = direct).entries.value.map { it.atNanos })
+        assertEquals(listOf(line(2)), log().entries.value)
     }
 
     @Test fun storageFailureKeepsRecordingInMemoryAndIsVisible() {
-        val log = DiagnosticsLog(storage, limit = 10, io = direct)
+        val log = log()
         assertNull(log.storageError.value)
         storage.failing = true
         log.record(record(1))
@@ -88,29 +113,15 @@ class DiagnosticsLogTest {
     @Test fun unreadableStorageStartsEmptyAndExplains() {
         storage.lines += "garbage"
         storage.failing = true
-        val log = DiagnosticsLog(storage, limit = 10, io = direct)
+        val log = log()
         assertTrue(log.entries.value.isEmpty())
         assertEquals("disk full", log.storageError.value)
     }
 
-    @Test fun malformedStoredLinesAreSkipped() {
-        storage.lines += listOf("garbage", "7\tKept")
-        assertEquals(listOf("Kept"), DiagnosticsLog(storage, limit = 10, io = direct).texts())
-    }
-
-    @Test fun transitionTextKeepsDelayAndPairDifferenceApart() {
-        val text = describe(transition(eventSeconds = 12, receivedSeconds = 40, pair = 10))
-        assertEquals("Transition WALKING_ENTER event 12.000 s received 40.000 s delay 28.000 s [2/2] MATCHED pair 10.000 s", text)
-    }
-
-    private fun transition(eventSeconds: Long, receivedSeconds: Long, pair: Long? = null) = DiagnosticEvent.Transition(
-        kind = TransitionKind.WALKING_ENTER,
-        eventTimeNanos = eventSeconds * SECOND,
-        receivedAtNanos = receivedSeconds * SECOND,
-        deliveryDelayNanos = (receivedSeconds - eventSeconds) * SECOND,
-        batchIndex = 1,
-        batchSize = 2,
-        outcome = if (pair == null) EventOutcome.STORED else EventOutcome.MATCHED,
-        pairDifferenceNanos = pair?.let { it * SECOND },
-    )
+    private fun transition(
+        eventSeconds: Long,
+        receivedSeconds: Long,
+        kind: TransitionKind = TransitionKind.WALKING_ENTER,
+        outcome: EventOutcome = EventOutcome.ALERT,
+    ) = DiagnosticEvent.Transition(kind, eventSeconds * SECOND, receivedSeconds * SECOND, outcome)
 }

@@ -16,7 +16,7 @@ class FakeSessionPort : SessionPort {
 
     override fun start(choices: AlertChoices) {
         starts += choices
-        val session = ActiveSession(SessionToken("session-${starts.size}"), choices, 1)
+        val session = ActiveSession(SessionToken("session-${starts.size}"), choices)
         view.value = view.value.copy(state = SessionState.Countdown(session, 5, 5))
     }
 

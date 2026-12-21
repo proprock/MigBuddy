@@ -36,18 +36,9 @@ class SessionContractTest {
     @Test
     fun activationWithBothOutputsDisabledIsRejected() {
         val machine = SessionMachine(clock)
-        val result = machine.dispatch(SessionInput.Start(AlertChoices(false, false, "opaque"), 10_000_000_000))
+        val result = machine.dispatch(SessionInput.Start(AlertChoices(false, false, "opaque")))
         assertEquals(SessionState.Idle, result.state)
         assertEquals(SessionIssue.NoAlertMethods, result.issue)
-        assertTrue(result.commands.isEmpty())
-    }
-
-    @Test
-    fun invalidWindowIsRejected() {
-        val machine = SessionMachine(clock)
-        val result = machine.dispatch(SessionInput.Start(AlertChoices(true, false, "opaque"), 0))
-        assertEquals(SessionState.Idle, result.state)
-        assertEquals(SessionIssue.InvalidWindow, result.issue)
         assertTrue(result.commands.isEmpty())
     }
 }

@@ -9,7 +9,7 @@ import org.junit.Test
 class SessionAlertTest {
     private fun SessionFixture.match(m: SessionState.Monitoring): SessionUpdate {
         val at = m.startedAtNanos + SECOND
-        return deliver(m.session.token, at + SECOND, exit(at), walking(at + SECOND))
+        return deliver(m.session.token, at + SECOND, walking(at))
     }
 
     @Test
@@ -23,15 +23,14 @@ class SessionAlertTest {
     }
 
     @Test
-    fun twoMatchingPairsInOneBatchStartOneAlert() {
+    fun twoAlertingEventsInOneBatchStartOneAlert() {
         val f = SessionFixture()
         val m = f.monitor()
         val start = m.startedAtNanos
-        val result = f.deliver(m.session.token, start + 40 * SECOND, exit(start + SECOND), walking(start + 2 * SECOND), exit(start + 20 * SECOND), walking(start + 21 * SECOND))
+        val result = f.deliver(m.session.token, start + 40 * SECOND, walking(start + 20 * SECOND), enter(start + SECOND), exit(start + 2 * SECOND))
         assertEquals(1, result.commands.count { it is SessionCommand.StartAlert })
         assertEquals(1, result.commands.count { it is SessionCommand.Unregister })
-        val match = (result.state as SessionState.Alerting).match
-        assertEquals(MatchedTransitions(start + SECOND, start + 2 * SECOND), match)
+        assertEquals(exit(start + 2 * SECOND), (result.state as SessionState.Alerting).trigger)
     }
 
     @Test
@@ -128,7 +127,7 @@ class SessionAlertTest {
 
     private fun verifySelectedChoices(choices: AlertChoices) {
         val f = SessionFixture()
-        val c = f.machine.dispatch(SessionInput.Start(choices, 10 * SECOND)).state as SessionState.Countdown
+        val c = f.machine.dispatch(SessionInput.Start(choices)).state as SessionState.Countdown
         f.clock.time = c.deadlineNanos
         f.machine.dispatch(SessionInput.Tick(c.session.token))
         val m = f.machine.dispatch(SessionInput.RegistrationSucceeded(c.session.token)).state as SessionState.Monitoring

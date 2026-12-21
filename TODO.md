@@ -9,7 +9,7 @@ Build an unofficial Android companion that reminds a passenger to close a MigApp
 Follow [SPEC.md v0.2](./SPEC.md). AC numbers refer to §4. Start from an empty Android project. Use Kotlin, Gradle and Google Play Services activity transitions. The proposed baseline is Compose with Material 3, Android 10 (API 29) and local DataStore preferences. Confirm those choices in WD-001.
 
 - Ship one passenger screen, background monitoring, a persistent reminder with Stop, and English, Polish and Russian resources.
-- Include a debug-only Diagnostics screen and physical journey trials. Ten seconds is the first experiment. WD-026 determines the release value.
+- Include a debug-only Diagnostics screen and physical journey trials. Walking always reminds; a vehicle exit reminds after a vehicle entry (WD-032). WD-026 checks the rule against the targets.
 - Keep ticket access, automatic activation, GPS, route and fare logic, custom classifiers, step counting, wearables, accounts, analytics and cloud services outside the MVP. Never transmit movement data.
 
 ## How to use this backlog
@@ -50,15 +50,15 @@ Completed; see DONE.md.
 
 - [ ] **WD-025 — Collect tram and bus journey evidence** (SPEC §§2.3, 2.7, AC 4–8, 11, 12)
 
-  **Needs** WD-024. Begin at 10 seconds. Run real boarding and alighting on both modes, including screen-off and locked journeys. Observe stops on board, traffic lights, walking inside the vehicle, resumed travel, immediate walking after exit and standing after exit before walking. Mark when a reminder would actually be useful.
+  **Needs** WD-024. Run real boarding and alighting on both modes, including screen-off and locked journeys. Observe stops on board, traffic lights, walking inside the vehicle, resumed travel, immediate walking after exit and standing after exit before walking. Mark when a reminder would actually be useful.
 
-  **Verify** complete the sheet for every trial, including false alarms and missing events. Compare observed behavior with classifications and callback delays. Verify a stationary stop alone gives no reminder, a qualifying pair gives one, and Stop ends it. Preserve contrary observations for WD-026. File defects with unique IDs.
+  **Verify** complete the sheet for every trial, including false alarms and missing events. Compare observed behavior with classifications and callback delays. Verify a stationary stop alone gives no reminder, walking or a vehicle exit after an entry gives one, and Stop ends it. Count reminders caused by walking inside the vehicle. Preserve contrary observations for WD-026. File defects with unique IDs.
 
 - [ ] **WD-028 — Measure end-to-end reminder latency on Pixel 10 Pro** (SPEC §§2.2–2.4, 2.7, AC 2, 8, 11, 12)
 
   **Needs** WD-024, WD-025. During qualifying real journeys, use an independent synchronized observation or local timestamped recording to capture the actual Watch my back button press, first walking step after leaving the vehicle, and first audible and/or perceptible reminder. Record the measurement method and its precision. Use the same timeline for the app's activation, monitoring cutoff, original WALKING ENTER event time, callback receipt and alert startup. Test both a foreground app and a locked Pixel 10 Pro; include repeated trials and missing reminders.
 
-  **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). If the vehicle-exit evidence arrives later, account for that wait separately. Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
+  **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
 
 - [ ] **WD-031 — Option to skip reminders at transfers** (future, after release; SPEC §5 candidate)
 
@@ -68,15 +68,15 @@ Completed; see DONE.md.
 
   **Verify** agree the behaviour with the owner, update SPEC, then add state machine and screen tests. Field-check a transfer ride with the option on and off.
 
-- [ ] **WD-026 — Select and document the production window** (SPEC §§2.3, 2.7, AC 11, 13)
+- [ ] **WD-026 — Check the detection rule against the targets** (SPEC §§2.3, 2.7, AC 11, 13)
 
-  **Needs** WD-025, WD-028. Compare the baseline against candidate windows using the same recorded event order and reset rules. Report trial counts, misses, false positives and reminder delays by mode and screen state. Separate missing classifications and blocked delivery from timing errors. Repeat field trials where the evidence is inconclusive.
+  **Needs** WD-025, WD-028. WD-032 replaced the correlation window with the walking-or-exit rule, so there is no window to select. Report trial counts, misses, false positives and reminder delays by mode and screen state. Separate missing classifications and blocked delivery from rule errors, and count false alarms from walking inside a vehicle. Repeat field trials where the evidence is inconclusive.
 
-  **Verify** compare results with WD-023 targets. Document the chosen seconds, tradeoff, limitations and evidence even if retaining 10 seconds. Set the release value and test its boundary on either side. If no setting meets the targets, keep release blocked and record the remaining issue. Step confirmation remains outside MVP.
+  **Verify** compare results with WD-023 targets. Document the tradeoff, limitations and evidence. If the rule misses the targets, keep release blocked and record the remaining issue for the owner. Step confirmation remains outside MVP.
 
 - [ ] **WD-027 — Audit the release build and close acceptance** (SPEC §§3–5, AC 1–13)
 
-  **Needs** WD-026. Run the clean build and test matrix again. Inspect the merged release manifest, packaged resources, code and local storage after use. Confirm the release has no Diagnostics entry, experimental controls, detailed activity logs, persistent movement history or movement uploads. Verify the calibrated value works without debug preferences.
+  **Needs** WD-026. Run the clean build and test matrix again. Inspect the merged release manifest, packaged resources, code and local storage after use. Confirm the release has no Diagnostics entry, experimental controls, detailed activity logs, persistent movement history or movement uploads.
 
   Install a release variant on physical hardware and repeat a background ride, locked-screen reminder and both Stop paths across separate sessions. Check the passenger screen, languages, saved settings and denial recovery.
 
@@ -89,13 +89,13 @@ Completed; see DONE.md.
 | 1 | Fresh install defaults and alarm selection | WD-008–010, WD-024 |
 | 2 | Five visible ticks and cancellation without registration | WD-004, WD-010, WD-022 |
 | 3 | Stop and active status only after successful registration | WD-004, WD-012–014 |
-| 4 | One reminder in either event order | WD-005, WD-007, WD-016 |
-| 5 | Isolated, stale and stationary cases | WD-005–006, WD-024–025 |
-| 6 | Resumed travel clears both kinds of evidence | WD-006, WD-025 |
+| 4 | One reminder for walking, or for a vehicle exit after an entry | WD-005, WD-007, WD-016, WD-032 |
+| 5 | Exit without entry, early, stale and stationary cases | WD-005–006, WD-024–025, WD-032 |
+| 6 | A vehicle entry alone gives no reminder | WD-006, WD-025, WD-032 |
 | 7 | Independent outputs and immediate Stop | WD-014–016, WD-024 |
 | 8 | Another app and locked-screen delivery | WD-002, WD-017, WD-024–025 |
 | 9 | Preferences, locale and theme continuity | WD-008–010, WD-017, WD-021 |
 | 10 | Inactive state and actionable failures | WD-011–014, WD-017 |
 | 11 | Deterministic unit tests and physical journeys | WD-004–007, WD-022–025, WD-028 |
-| 12 | Background diagnostics, copy, clear and live tuning | WD-018–021, WD-024 |
-| 13 | Calibration report and release inspection | WD-026–027 |
+| 12 | Background diagnostics, short wall-clock log, copy and clear | WD-018–021, WD-024, WD-032 |
+| 13 | Field-trial report and release inspection | WD-026–027 |

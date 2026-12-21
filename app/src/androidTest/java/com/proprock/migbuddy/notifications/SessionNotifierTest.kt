@@ -5,9 +5,10 @@ import android.app.NotificationManager
 import androidx.test.platform.app.InstrumentationRegistry
 import com.proprock.migbuddy.session.ActiveSession
 import com.proprock.migbuddy.session.AlertChoices
-import com.proprock.migbuddy.session.MatchedTransitions
 import com.proprock.migbuddy.session.SessionState
 import com.proprock.migbuddy.session.SessionToken
+import com.proprock.migbuddy.session.TransitionEvent
+import com.proprock.migbuddy.session.TransitionKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,7 +17,7 @@ import org.junit.Test
 class SessionNotifierTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val notifier = SessionNotifier(context)
-    private val session = ActiveSession(SessionToken("notification-test"), AlertChoices(true, true, null), 1)
+    private val session = ActiveSession(SessionToken("notification-test"), AlertChoices(true, true, null))
 
     private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
@@ -38,7 +39,7 @@ class SessionNotifierTest {
     }
 
     @Test fun reminderUsesTheSpecifiedTextOnASilentHighImportanceChannel() {
-        val notification = notifier.build(SessionState.Alerting(session, MatchedTransitions(1, 2)))
+        val notification = notifier.build(SessionState.Alerting(session, TransitionEvent(TransitionKind.WALKING_ENTER, 2)))
         assertEquals("You have left public transport. Remember to close your ticket in MigAppka.", notification.text())
         assertEquals("reminder", notification.channelId)
         assertEquals("Stop", notification.actions.single().title.toString())

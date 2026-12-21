@@ -37,7 +37,7 @@ class AlertControllerTest {
     private val controller = AlertController(sound, vibration)
 
     private fun session(sound: Boolean, vibration: Boolean, reference: String? = "content://alarm/1", token: String = "one") =
-        ActiveSession(SessionToken(token), AlertChoices(sound, vibration, reference), 1)
+        ActiveSession(SessionToken(token), AlertChoices(sound, vibration, reference))
 
     @Test fun soundOnlyPlaysTheSelectedAlarm() {
         assertEquals(emptyList<AlertFailure>(), controller.start(session(sound = true, vibration = false)))

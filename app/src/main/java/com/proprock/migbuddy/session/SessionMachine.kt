@@ -1,7 +1,6 @@
 package com.proprock.migbuddy.session
 
 import java.util.UUID
-import kotlin.math.abs
 
 private const val NANOS_PER_SECOND = 1_000_000_000L
 
@@ -29,13 +28,12 @@ class SessionMachine(private val clock: MonotonicClock) {
         if (!input.choices.sound && !input.choices.vibration) {
             return SessionUpdate(state, issue = SessionIssue.NoAlertMethods)
         }
-        if (input.windowNanos <= 0) return SessionUpdate(state, issue = SessionIssue.InvalidWindow)
         val countdown = input.choices.countdownSeconds
         if (countdown !in MIN_COUNTDOWN_SECONDS..MAX_COUNTDOWN_SECONDS) {
             return SessionUpdate(state, issue = SessionIssue.InvalidCountdown)
         }
 
-        val session = ActiveSession(SessionToken(UUID.randomUUID().toString()), input.choices, input.windowNanos)
+        val session = ActiveSession(SessionToken(UUID.randomUUID().toString()), input.choices)
         val deadline = clock.nowNanos() + countdown * NANOS_PER_SECOND
         return change(
             SessionState.Countdown(session, deadline, countdown),
@@ -82,73 +80,31 @@ class SessionMachine(private val clock: MonotonicClock) {
         }
 
         val decisions = mutableListOf<EventDecision>()
-        var evidence = monitoring.evidence
-        var match: MatchedTransitions? = null
+        var vehicleSeen = monitoring.vehicleSeen
+        var trigger: TransitionEvent? = null
+        // A vehicle ENTER sorts first at equal times, so an exit stamped with it still alerts.
         val ordered = input.events.withIndex().sortedWith(compareBy<IndexedValue<TransitionEvent>> { it.value.eventTimeNanos }
             .thenBy { if (it.value.kind == TransitionKind.VEHICLE_ENTER) 0 else 1 })
         for ((index, event) in ordered) {
-            fun decide(outcome: EventOutcome, partner: Long? = null) {
-                decisions += EventDecision(event, index, outcome, partner)
+            val outcome = when {
+                trigger != null -> EventOutcome.AFTER_ALERT
+                event.eventTimeNanos < monitoring.startedAtNanos -> EventOutcome.BEFORE_MONITORING
+                event.eventTimeNanos > input.receivedAtNanos -> EventOutcome.AFTER_RECEIPT
+                event.kind == TransitionKind.WALKING_ENTER -> EventOutcome.ALERT
+                event.kind == TransitionKind.VEHICLE_EXIT -> if (vehicleSeen) EventOutcome.ALERT else EventOutcome.NO_VEHICLE
+                event.kind == TransitionKind.VEHICLE_ENTER -> EventOutcome.VEHICLE_SEEN.also { vehicleSeen = true }
+                else -> EventOutcome.OTHER
             }
-            val time = event.eventTimeNanos
-            val reset = evidence.resetAtNanos
-            val window = monitoring.session.windowNanos
-            when {
-                match != null -> decide(EventOutcome.AFTER_MATCH)
-                time < monitoring.startedAtNanos -> decide(EventOutcome.BEFORE_MONITORING)
-                time > input.receivedAtNanos -> decide(EventOutcome.AFTER_RECEIPT)
-                reset != null && time <= reset -> decide(EventOutcome.BEFORE_RESET)
-                event.kind == TransitionKind.VEHICLE_EXIT -> {
-                    val partner = closestMatch(evidence.walkingEnterTimes, time, window)
-                    when {
-                        partner != null -> {
-                            match = MatchedTransitions(time, partner)
-                            decide(EventOutcome.MATCHED, partner)
-                        }
-                        time in evidence.vehicleExitTimes -> decide(EventOutcome.DUPLICATE)
-                        else -> {
-                            evidence = evidence.copy(vehicleExitTimes = evidence.vehicleExitTimes + time)
-                            decide(EventOutcome.STORED)
-                        }
-                    }
-                }
-                event.kind == TransitionKind.WALKING_ENTER -> {
-                    val partner = closestMatch(evidence.vehicleExitTimes, time, window)
-                    when {
-                        partner != null -> {
-                            match = MatchedTransitions(partner, time)
-                            decide(EventOutcome.MATCHED, partner)
-                        }
-                        time in evidence.walkingEnterTimes -> decide(EventOutcome.DUPLICATE)
-                        else -> {
-                            evidence = evidence.copy(walkingEnterTimes = evidence.walkingEnterTimes + time)
-                            decide(EventOutcome.STORED)
-                        }
-                    }
-                }
-                event.kind == TransitionKind.VEHICLE_ENTER -> {
-                    // A reset may arrive late. Preserve only evidence from strictly after it.
-                    evidence = PendingEvidence(
-                        vehicleExitTimes = evidence.vehicleExitTimes.filter { it > time }.toSet(),
-                        walkingEnterTimes = evidence.walkingEnterTimes.filter { it > time }.toSet(),
-                        resetAtNanos = time,
-                    )
-                    decide(EventOutcome.RESET)
-                }
-                else -> decide(EventOutcome.OTHER)
-            }
+            if (outcome == EventOutcome.ALERT) trigger = event
+            decisions += EventDecision(event, index, outcome)
         }
-        val matched = match
-        val update = if (matched != null) alert(monitoring.session, matched) else change(monitoring.copy(evidence = evidence))
+        val alerted = trigger
+        val update = if (alerted != null) alert(monitoring.session, alerted) else change(monitoring.copy(vehicleSeen = vehicleSeen))
         return update.copy(decisions = decisions)
     }
 
-    private fun closestMatch(candidates: Set<Long>, time: Long, windowNanos: Long): Long? = candidates
-        .filter { abs(it - time) <= windowNanos }
-        .minWithOrNull(compareBy<Long> { abs(it - time) }.thenBy { it })
-
-    private fun alert(session: ActiveSession, match: MatchedTransitions): SessionUpdate = change(
-        SessionState.Alerting(session, match),
+    private fun alert(session: ActiveSession, trigger: TransitionEvent): SessionUpdate = change(
+        SessionState.Alerting(session, trigger),
         listOf(SessionCommand.Unregister(session.token), SessionCommand.StartAlert(session)),
     )
 

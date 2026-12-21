@@ -6,6 +6,7 @@ import android.util.Log
 import com.proprock.migbuddy.DebugEntry
 import com.proprock.migbuddy.R
 import java.io.File
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /** Private app storage; never shared or uploaded. */
@@ -29,13 +30,6 @@ class FileLogStorage(private val file: File) : LogStorage {
 object DebugDiagnostics {
     @Volatile var log: DiagnosticsLog? = null
         private set
-    @Volatile var window: WindowSetting? = null
-        private set
-
-    fun window(context: Context): WindowSetting = window ?: synchronized(this) {
-        window ?: WindowSetting(context.applicationContext).also { window = it }
-    }
-
     fun create(context: Context): DiagnosticsLog = log ?: synchronized(this) {
         log ?: DiagnosticsLog(
             FileLogStorage(File(context.filesDir, "diagnostics/log.txt")),
@@ -49,13 +43,8 @@ fun buildDiagnostics(context: Context): DiagnosticsRecorder {
     val log = DebugDiagnostics.create(context)
     return DiagnosticsRecorder { record ->
         log.record(record)
-        Log.d("MigBuddyDiagnostics", describe(record.event))
+        Log.d("MigBuddyDiagnostics", describe(record, System.currentTimeMillis(), ZoneId.systemDefault()))
     }
-}
-
-fun buildWindowSource(context: Context): () -> Long {
-    val setting = DebugDiagnostics.window(context)
-    return setting::windowNanos
 }
 
 fun debugEntry(context: Context): DebugEntry =

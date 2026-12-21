@@ -9,41 +9,34 @@ class SessionDecisionTest {
 
     private fun SessionUpdate.outcomes() = decisions.map { it.outcome }
 
-    @Test fun matchedPairNamesItsPartnerInEventTimeOrder() {
+    @Test fun decisionsFollowEventTimeAndKeepBatchPositions() {
         val m = f.monitor()
         val s = m.startedAtNanos
-        val update = f.deliver(m.session.token, s + 40 * SECOND, walking(s + 12 * SECOND), exit(s + 2 * SECOND))
-        assertEquals(listOf(EventOutcome.STORED, EventOutcome.MATCHED), update.outcomes())
-        assertEquals(listOf(exit(s + 2 * SECOND), walking(s + 12 * SECOND)), update.decisions.map { it.event })
+        val update = f.deliver(m.session.token, s + 40 * SECOND, exit(s + 12 * SECOND), enter(s + 2 * SECOND))
+        assertEquals(listOf(EventOutcome.VEHICLE_SEEN, EventOutcome.ALERT), update.outcomes())
+        assertEquals(listOf(enter(s + 2 * SECOND), exit(s + 12 * SECOND)), update.decisions.map { it.event })
         assertEquals(listOf(1, 0), update.decisions.map { it.batchIndex })
-        assertEquals(s + 2 * SECOND, update.decisions[1].partnerNanos)
     }
 
-    @Test fun eventsAfterTheMatchAreReportedAsIgnored() {
+    @Test fun eventsAfterTheAlertAreReportedAsIgnored() {
         val m = f.monitor()
         val s = m.startedAtNanos
-        val update = f.deliver(m.session.token, s + 40 * SECOND, exit(s + SECOND), walking(s + 2 * SECOND), exit(s + 3 * SECOND))
-        assertEquals(listOf(EventOutcome.STORED, EventOutcome.MATCHED, EventOutcome.AFTER_MATCH), update.outcomes())
+        val update = f.deliver(m.session.token, s + 40 * SECOND, walking(s + SECOND), walking(s + 2 * SECOND))
+        assertEquals(listOf(EventOutcome.ALERT, EventOutcome.AFTER_ALERT), update.outcomes())
     }
 
     @Test fun rejectionsNameTheirReason() {
         val m = f.monitor()
         val s = m.startedAtNanos
-        f.deliver(m.session.token, s + 10 * SECOND, exit(s + SECOND))
         val update = f.deliver(
             m.session.token, s + 20 * SECOND,
-            exit(s - 1), exit(s + 21 * SECOND), exit(s + SECOND), enter(s + 3 * SECOND), walking(s + 4 * SECOND),
+            walking(s - 1), exit(s + SECOND), walking(s + 21 * SECOND),
             TransitionEvent(TransitionKind.OTHER, s + 6 * SECOND),
         )
         assertEquals(
-            listOf(
-                EventOutcome.BEFORE_MONITORING, EventOutcome.DUPLICATE, EventOutcome.RESET,
-                EventOutcome.STORED, EventOutcome.OTHER, EventOutcome.AFTER_RECEIPT,
-            ),
+            listOf(EventOutcome.BEFORE_MONITORING, EventOutcome.NO_VEHICLE, EventOutcome.OTHER, EventOutcome.AFTER_RECEIPT),
             update.outcomes(),
         )
-        val late = f.deliver(m.session.token, s + 30 * SECOND, walking(s + 2 * SECOND))
-        assertEquals(listOf(EventOutcome.BEFORE_RESET), late.outcomes())
     }
 
     @Test fun staleAndInactiveDeliveriesAreRecorded() {

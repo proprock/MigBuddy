@@ -2,21 +2,8 @@
 <resources>
     <string name="diagnostics_title">Диагностика</string>
     <string name="diagnostics_state">Состояние: %1$s</string>
-    <string name="diagnostics_active_window">Окно активной сессии: %1$s</string>
-    <string name="diagnostics_evidence">Ожидающие выходы из транспорта: %1$s\nОжидающие начала ходьбы: %2$s\nПоследний сброс: %3$s</string>
-    <string name="diagnostics_window_label">Окно корреляции, секунды</string>
-    <string name="diagnostics_window_hint">Применяется со следующего запуска.</string>
-    <string name="diagnostics_window_locked">Остановите сессию, чтобы изменить окно.</string>
-    <string name="diagnostics_window_save">Сохранить</string>
-    <string name="diagnostics_window_empty">Введите число секунд.</string>
-    <string name="diagnostics_window_not_number">Введите целое число секунд, только цифры.</string>
-    <string name="diagnostics_window_not_positive">Окно должно быть не меньше 1 секунды.</string>
-    <plurals name="diagnostics_window_too_large">
-        <item quantity="one">Окно может быть не больше %1$d секунды.</item>
-        <item quantity="few">Окно может быть не больше %1$d секунд.</item>
-        <item quantity="many">Окно может быть не больше %1$d секунд.</item>
-        <item quantity="other">Окно может быть не больше %1$d секунды.</item>
-    </plurals>
+    <string name="diagnostics_waiting_walking">Ждём ходьбу или посадку в транспорт.</string>
+    <string name="diagnostics_waiting_exit">Посадка в транспорт замечена: ждём выход из транспорта или ходьбу.</string>
     <string name="diagnostics_storage_error">Не удалось сохранить журнал отладки: %1$s. На отслеживание это не влияет.</string>
     <string name="diagnostics_copy">Копировать логи</string>
     <string name="diagnostics_clear">Очистить логи</string>

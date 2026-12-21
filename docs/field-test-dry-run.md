@@ -1,5 +1,7 @@
 # Field test sheet dry run (WD-023)
 
+> Written before WD-032. The log lines, the correlation window and the pair analysis below show the old format and rule; use docs/field-test-sheet.md for current trials.
+
 > **Synthetic data.** These two trials were invented to check that `docs/field-test-sheet.md` captures what WD-024–WD-028 need. They are not field observations and must not be counted toward the targets.
 
 ### Trial D1 (synthetic success)

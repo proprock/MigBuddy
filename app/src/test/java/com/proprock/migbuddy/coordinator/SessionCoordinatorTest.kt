@@ -5,7 +5,6 @@ import com.proprock.migbuddy.alerts.AlertMethod
 import com.proprock.migbuddy.diagnostics.DiagnosticEvent
 import com.proprock.migbuddy.diagnostics.DiagnosticRecord
 import com.proprock.migbuddy.diagnostics.DiagnosticsRecorder
-import com.proprock.migbuddy.diagnostics.Phase
 import com.proprock.migbuddy.diagnostics.StopSource
 import com.proprock.migbuddy.diagnostics.SubscriptionResult
 import com.proprock.migbuddy.session.ActiveSession
@@ -262,7 +261,7 @@ class SessionCoordinatorTest {
 
     @Test fun reattachedObserverSeesOneCurrentState() {
         val session = monitoring()
-        coordinator.onTransitionReport(batch(session, TransitionKind.WALKING_ENTER to 7 * SECOND))
+        coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_ENTER to 7 * SECOND))
         val view = coordinator.view.value
         assertTrue(view.state is SessionState.Monitoring)
         assertEquals(1, transitions.registered.size)
@@ -397,19 +396,17 @@ class SessionCoordinatorTest {
         assertTrue(transitions.unregistered.isEmpty())
     }
 
-    @Test fun lateBatchRecordsDelaysSeparatelyFromPairDifference() {
+    @Test fun lateBatchRecordsEventAndReceiptTimes() {
         coordinator.start(both)
         time.advance(5)
         coordinator.onTransitionReport(TransitionReport.Registered(token))
         val start = time.nowNanos
         time.advance(40)
-        coordinator.onTransitionReport(batch(token, TransitionKind.VEHICLE_EXIT to start + 2 * SECOND, TransitionKind.WALKING_ENTER to start + 12 * SECOND))
+        coordinator.onTransitionReport(batch(token, TransitionKind.VEHICLE_EXIT to start + 12 * SECOND, TransitionKind.VEHICLE_ENTER to start + 2 * SECOND))
         val events = recorded<DiagnosticEvent.Transition>()
-        assertEquals(listOf(38 * SECOND, 28 * SECOND), events.map { it.deliveryDelayNanos })
-        assertEquals(listOf(EventOutcome.STORED, EventOutcome.MATCHED), events.map { it.outcome })
-        assertEquals(listOf(null, 10 * SECOND), events.map { it.pairDifferenceNanos })
+        assertEquals(listOf(start + 2 * SECOND, start + 12 * SECOND), events.map { it.eventTimeNanos })
+        assertEquals(listOf(EventOutcome.VEHICLE_SEEN, EventOutcome.ALERT), events.map { it.outcome })
         assertEquals(listOf(start + 40 * SECOND), events.map { it.receivedAtNanos }.distinct())
-        assertEquals(10 * SECOND, recorded<DiagnosticEvent.Matched>().single().pairDifferenceNanos)
     }
 
     @Test fun ignoredEventsAreRecordedWithTheirReason() {
@@ -430,22 +427,17 @@ class SessionCoordinatorTest {
         val kinds = records.map { it.event::class.simpleName }
         assertEquals(
             listOf(
-                "Activated", "StateChanged", "CountdownCompleted", "StateChanged", "Subscription", "StateChanged",
-                "Transition", "Transition", "Matched", "StateChanged", "AlarmStarted", "Stopped", "StateChanged", "Subscription",
+                "Activated", "CountdownCompleted", "Subscription",
+                "Transition", "Transition", "AlarmStarted", "Stopped", "Subscription",
             ),
             kinds,
-        )
-        assertEquals(
-            listOf(Phase.IDLE to Phase.COUNTDOWN, Phase.COUNTDOWN to Phase.REGISTERING, Phase.REGISTERING to Phase.MONITORING,
-                Phase.MONITORING to Phase.ALERTING, Phase.ALERTING to Phase.IDLE),
-            recorded<DiagnosticEvent.StateChanged>().map { it.from to it.to },
         )
         assertEquals(listOf(SubscriptionResult.REGISTERED, SubscriptionResult.REMOVED), recorded<DiagnosticEvent.Subscription>().map { it.result })
         assertEquals(StopSource.SCREEN, recorded<DiagnosticEvent.Stopped>().single().source)
         assertTrue(records.zipWithNext().all { (a, b) -> a.atNanos <= b.atNanos })
     }
 
-    @Test fun errorsResetsAndFailuresAreRecorded() {
+    @Test fun errorsVehicleEntriesAndFailuresAreRecorded() {
         outputs.failures = listOf(AlertFailure(AlertMethod.SOUND, "file missing"))
         val session = monitoring()
         coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_ENTER to 6 * SECOND))
@@ -453,7 +445,7 @@ class SessionCoordinatorTest {
         coordinator.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to 7 * SECOND, TransitionKind.WALKING_ENTER to 8 * SECOND))
         coordinator.stop(session)
         coordinator.start(AlertChoices(sound = false, vibration = false, soundReference = null))
-        assertEquals(EventOutcome.RESET, recorded<DiagnosticEvent.Transition>().first().outcome)
+        assertEquals(EventOutcome.VEHICLE_SEEN, recorded<DiagnosticEvent.Transition>().first().outcome)
         assertEquals("missing result", recorded<DiagnosticEvent.MalformedDelivery>().single().reason)
         assertEquals(listOf(AlertMethod.SOUND), recorded<DiagnosticEvent.AlarmStarted>().single().failed)
         assertEquals(StopSource.NOTIFICATION, recorded<DiagnosticEvent.Stopped>().single().source)
@@ -472,33 +464,6 @@ class SessionCoordinatorTest {
         )
         restarted.reconcile()
         assertEquals(1, recorded<DiagnosticEvent.Interrupted>().single().orphans)
-    }
-
-    @Test fun windowIsReadAtActivationOnly() {
-        var setting = 10 * SECOND
-        val tunable = SessionCoordinator(
-            MonotonicClock { time.nowNanos }, time.scheduler, transitions, service, outputs, notifications,
-            windowNanos = { setting },
-        )
-        fun session(): SessionToken {
-            tunable.start(both)
-            time.advance(5)
-            tunable.onTransitionReport(TransitionReport.Registered(token))
-            time.advance(20)
-            return token
-        }
-        fun pair11sApart(session: SessionToken) {
-            val start = (tunable.view.value.state as SessionState.Monitoring).startedAtNanos
-            tunable.onTransitionReport(batch(session, TransitionKind.VEHICLE_EXIT to start + SECOND, TransitionKind.WALKING_ENTER to start + 12 * SECOND))
-        }
-        val first = session()
-        setting = 12 * SECOND // changed mid-session: the running session keeps 10 s
-        pair11sApart(first)
-        assertTrue(tunable.view.value.state is SessionState.Monitoring)
-        tunable.stop()
-        val second = session()
-        pair11sApart(second)
-        assertTrue(tunable.view.value.state is SessionState.Alerting)
     }
 
     @Test fun configurationChangeRedrawsOnlyAnActiveSessionNotification() {
