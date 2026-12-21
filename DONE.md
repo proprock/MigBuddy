@@ -348,3 +348,11 @@
   **Change.** An adaptive icon in `mipmap-anydpi` (minSdk 29 needs no PNGs): vector foreground, white background and a monochrome layer for themed icons. The manifest sets `android:icon` and `android:roundIcon`. The notification icon is unchanged.
 
   **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug` passed; `MissingApplicationIcon` is gone and no new lint warning appeared. Installed on the Pixel 10 Pro; App info shows the new icon.
+
+- [x] **WD-035 — Make Diagnostics text readable in the dark theme** (SPEC §2.7)
+
+  **Context.** The Diagnostics screen painted only a background, so its text kept the default dark color on the dark theme.
+
+  **Change.** The screen sits in a `Surface` that supplies the theme's content color.
+
+  **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` passed with no new lint warnings. On the Pixel 10 Pro the title, state and log lines are readable in both dark and light themes. No automated colour test was added.

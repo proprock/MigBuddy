@@ -60,12 +60,6 @@ Completed; see DONE.md.
 
   **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
 
-- [ ] **WD-035 — Make Diagnostics text readable in the dark theme** (SPEC §2.7)
-
-  **Context.** The Diagnostics screen painted only a background, so its text kept the default dark color on the dark theme. The screen now sits in a `Surface` that supplies the theme's content color. Branch `fix/diagnostics-dark-text`; build, JVM tests and lint pass.
-
-  **Remaining:** open Diagnostics on the Pixel in dark and light themes and confirm every line is readable, then merge into `feature/stage-6-acceptance` and move this ticket to DONE.
-
 - [ ] **WD-031 — Option to skip reminders at transfers** (future, after release; SPEC §5 candidate)
 
   **Context.** Today every exit ends the ride: the passenger stops the ticket on leaving and activates a new one in the next vehicle, so the app reminds at every exit. The owner asked for a future checkbox to ignore intermediate stops, for example on rides where one ticket covers a transfer.
