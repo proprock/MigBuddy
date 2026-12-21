@@ -334,3 +334,9 @@
   **Change.** `SessionMachine` keeps one `vehicleSeen` flag instead of paired evidence. `Alerting` records the triggering event. The correlation window, its debug setting and editor, `PendingEvidence`, `MatchedTransitions`, `SessionIssue.InvalidWindow`, the `Matched` and `StateChanged` diagnostic events and the `Phase` enum are removed. The Diagnostics screen shows whether a vehicle entry was seen. Log lines are stamped with the wall clock when recorded; a transition delivered at least 1 s late also shows its own event time. Lines are stored already formatted, so a reboot does not shift them. SPEC, README, session-core, acceptance, field-sheet and phone-checklist docs follow the new rule; WD-026 now checks the rule instead of selecting a window.
 
   **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` passed: 151 JVM tests, 0 failures; lint 0 errors, the same dependency, backup, icon and `UseKtx` warnings as before. Instrumentation tests compile but were not run on a device. Field behaviour is still open in WD-024–WD-026.
+
+- [x] **WD-033 — Align the field targets with the walking rule** (SPEC §2.3, AC 4–5)
+
+  **Context.** Under WD-032 walking always reminds, so a walk-only trial could never meet the old target of 0 reminders without a ride. The owner agreed on 2026-12-21 to count only reminders while still on board as false alarms; a walk-only control expects a reminder.
+
+  **Evidence:** docs/field-test-sheet.md targets, definitions and the expected-outcome field now match SPEC AC 4–5 and docs/phone-checklist.md row 2. Documentation only; no code checks needed.

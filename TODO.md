@@ -60,14 +60,6 @@ Completed; see DONE.md.
 
   **Verify** report button-press-to-signal and actual-first-step-to-signal latency separately for every qualifying trial, including the five-second activation delay in the former. Separate recognition delay (first step to event time), callback delivery delay (event time to receipt), and alert startup delay (receipt to actual output). Report individual measurements and summary statistics; never infer physical walking onset from WALKING ENTER alone.
 
-- [ ] **WD-033 — Align the field targets with the walking rule** (SPEC §2.3, AC 4–5; blocks WD-025 sign-off)
-
-  **Context.** Under WD-032 walking always reminds, but docs/field-test-sheet.md still counts a reminder in a journey without a ride as a false alarm, keeps a 0 target for it and offers a walk-only control. A walk-only trial now always fails that target, while docs/phone-checklist.md row 2 expects a reminder.
-
-  **Proposed:** count only reminders while still on board as false alarms; a walk-only control expects a reminder. The targets were agreed with the owner, so wait for the owner's decision.
-
-  **Verify** the sheet, the checklist and SPEC AC 4–5 describe the same expectations.
-
 - [ ] **WD-031 — Option to skip reminders at transfers** (future, after release; SPEC §5 candidate)
 
   **Context.** Today every exit ends the ride: the passenger stops the ticket on leaving and activates a new one in the next vehicle, so the app reminds at every exit. The owner asked for a future checkbox to ignore intermediate stops, for example on rides where one ticket covers a transfer.

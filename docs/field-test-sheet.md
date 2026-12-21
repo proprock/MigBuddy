@@ -4,13 +4,13 @@ Use this sheet for every real journey in WD-024, WD-025 and WD-028. Copy the tri
 
 ## Agreed targets
 
-Agreed with the owner on 2026-12-21 before any field trial.
+Agreed with the owner on 2026-12-21 before any field trial; the false-alarm target was narrowed the same day for WD-032 (WD-033).
 
 | Target | Value |
 | --- | --- |
 | Journey coverage | At least **5 tram and 5 bus** qualifying journeys. Each journey passes at least one stop where the passenger stays on board. At least 2 per mode must run with the **screen locked** from boarding to exit. |
 | Missed reminders | At most **1 miss in 10** qualifying exits, counted across both modes. |
-| False alarms | **0** reminders while still on board (including at a stop where the passenger stays on board) or without a ride. |
+| False alarms | **0** reminders while still on board (including at a stop where the passenger stays on board). |
 | Reminder latency (first walking step → first perceptible signal) | **Median ≤ 30 s** and **maximum ≤ 60 s** over trials that produced a reminder. |
 | Detection rule | Walking reminds; a vehicle exit reminds after a vehicle entry (WD-032). |
 
@@ -20,7 +20,7 @@ A trial **qualifies** when the passenger actually rode and left the vehicle and 
 
 A **miss** is a qualifying trial with no reminder within 60 s of the first walking step.
 
-A **false alarm** is a reminder while still on board, including at a stop on board, or in a journey without a ride. Note when it followed walking inside the vehicle.
+A **false alarm** is a reminder while still on board, including at a stop on board. Note when it followed walking inside the vehicle. A walk-only control without a ride expects a reminder once walking starts (WD-032, owner decision 2026-12-21).
 
 If coverage is met but a target fails, record that result. WD-026 then reviews the rule or repeats trials. A release is not signed off on a failing target.
 
@@ -103,7 +103,7 @@ Outcome:
 
 | Field | Value |
 | --- | --- |
-| Expected | reminder after exit / no reminder |
+| Expected | reminder after exit / reminder after walking (walk-only control) / no reminder |
 | Actual | reminder at __ s / no reminder |
 | Classification | hit / miss / false alarm / correct silence |
 | Alerting event | Walking / Vehicle exit / none |
