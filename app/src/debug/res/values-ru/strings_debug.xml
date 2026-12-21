@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="diagnostics_title">Диагностика</string>
-    <string name="diagnostics_state">Состояние: %1$s</string>
     <string name="diagnostics_waiting_walking">Ждём ходьбу или посадку в транспорт.</string>
     <string name="diagnostics_waiting_exit">Посадка в транспорт замечена: ждём выход из транспорта или ходьбу.</string>
     <string name="diagnostics_storage_error">Не удалось сохранить журнал отладки: %1$s. На отслеживание это не влияет.</string>

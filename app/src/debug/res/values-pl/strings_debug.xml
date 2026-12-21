@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="diagnostics_title">Diagnostyka</string>
-    <string name="diagnostics_state">Stan: %1$s</string>
     <string name="diagnostics_waiting_walking">Czekam na marsz lub wejście do pojazdu.</string>
     <string name="diagnostics_waiting_exit">Wykryto wejście do pojazdu: czekam na wyjście z pojazdu lub marsz.</string>
     <string name="diagnostics_storage_error">Nie udało się zapisać dziennika debugowania: %1$s. Nie wpływa to na monitorowanie.</string>

@@ -356,3 +356,11 @@
   **Change.** The screen sits in a `Surface` that supplies the theme's content color.
 
   **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` passed with no new lint warnings. On the Pixel 10 Pro the title, state and log lines are readable in both dark and light themes. No automated colour test was added.
+
+- [x] **WD-036 — Rearrange the Diagnostics screen** (SPEC §2.7)
+
+  **Context.** The owner asked on 2026-12-21 for the state in brackets right of the title, the log below it, and the two log buttons at the bottom like the passenger screen.
+
+  **Change.** The title reads `Diagnostics (STATE)`; the log fills the remaining space; Copy Logs and Clear Logs sit side by side in a pinned bottom panel styled like the passenger screen's action panel. The unused `diagnostics_state` string is removed in all three locales.
+
+  **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` passed with no new lint warnings. Installed on the Pixel 10 Pro; the dark-theme screen shows the new layout.

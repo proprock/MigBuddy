@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="diagnostics_title">Diagnostics</string>
-    <string name="diagnostics_state">State: %1$s</string>
     <string name="diagnostics_waiting_walking">Waiting for walking or a vehicle entry.</string>
     <string name="diagnostics_waiting_exit">Vehicle entry seen: waiting for a vehicle exit or walking.</string>
     <string name="diagnostics_storage_error">The debug log could not be saved: %1$s. Monitoring is not affected.</string>
