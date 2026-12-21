@@ -340,3 +340,11 @@
   **Context.** Under WD-032 walking always reminds, so a walk-only trial could never meet the old target of 0 reminders without a ride. The owner agreed on 2026-12-21 to count only reminders while still on board as false alarms; a walk-only control expects a reminder.
 
   **Evidence:** docs/field-test-sheet.md targets, definitions and the expected-outcome field now match SPEC AC 4–5 and docs/phone-checklist.md row 2. Documentation only; no code checks needed.
+
+- [x] **WD-034 — Add a launcher icon** (SPEC §3)
+
+  **Context.** The app had no launcher icon (lint `MissingApplicationIcon`). The owner chose concept B on 2026-12-21: a phone with steps walking away from it, on white, in a warm yellow-orange-red-purple palette that echoes MigAppka without copying its mark.
+
+  **Change.** An adaptive icon in `mipmap-anydpi` (minSdk 29 needs no PNGs): vector foreground, white background and a monochrome layer for themed icons. The manifest sets `android:icon` and `android:roundIcon`. The notification icon is unchanged.
+
+  **Evidence:** `./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug` passed; `MissingApplicationIcon` is gone and no new lint warning appeared. Installed on the Pixel 10 Pro; App info shows the new icon.

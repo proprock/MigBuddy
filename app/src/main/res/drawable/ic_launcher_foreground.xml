@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher foreground: a phone with steps walking away from it. 108 dp canvas, art inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M30.5,33h15a4,4 0 0 1 4,4v34a4,4 0 0 1 -4,4h-15a4,4 0 0 1 -4,-4v-34a4,4 0 0 1 4,-4z"
+        android:strokeColor="#F2B705"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M34.5,69h7"
+        android:strokeColor="#F2B705"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M57.0,67a3.5,5.5 0 1 0 7,0a3.5,5.5 0 1 0 -7,0z"
+        android:fillColor="#E8590C" />
+    <path
+        android:pathData="M66.0,55a3.5,5.5 0 1 0 7,0a3.5,5.5 0 1 0 -7,0z"
+        android:fillColor="#D6336C" />
+    <path
+        android:pathData="M75.0,43a3.5,5.5 0 1 0 7,0a3.5,5.5 0 1 0 -7,0z"
+        android:fillColor="#7B1E5A" />
+</vector>
