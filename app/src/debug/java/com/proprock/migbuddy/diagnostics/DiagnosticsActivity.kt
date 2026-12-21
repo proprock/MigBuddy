@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,36 +76,39 @@ fun DiagnosticsScreen(
     onClear: () -> Unit,
 ) {
     val state = view.state
-    Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            stringResource(R.string.diagnostics_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(stringResource(R.string.diagnostics_state, state.phaseName()), modifier = Modifier.testTag("diagnostics_state"))
-        if (state is SessionState.Monitoring) {
+    // Surface sets the theme's content color; a bare background left text dark in the dark theme.
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                stringResource(if (state.vehicleSeen) R.string.diagnostics_waiting_exit else R.string.diagnostics_waiting_walking),
-                modifier = Modifier.testTag("diagnostics_waiting"),
+                stringResource(R.string.diagnostics_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
             )
+            Text(stringResource(R.string.diagnostics_state, state.phaseName()), modifier = Modifier.testTag("diagnostics_state"))
+            if (state is SessionState.Monitoring) {
+                Text(
+                    stringResource(if (state.vehicleSeen) R.string.diagnostics_waiting_exit else R.string.diagnostics_waiting_walking),
+                    modifier = Modifier.testTag("diagnostics_waiting"),
+                )
+            }
+            storageError?.let {
+                Text(
+                    stringResource(R.string.diagnostics_storage_error, it),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("diagnostics_storage_error"),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCopy, modifier = Modifier.testTag("copy_logs")) { Text(stringResource(R.string.diagnostics_copy)) }
+                OutlinedButton(onClick = onClear, modifier = Modifier.testTag("clear_logs")) { Text(stringResource(R.string.diagnostics_clear)) }
+            }
+            HorizontalDivider()
+            LogList(entries)
         }
-        storageError?.let {
-            Text(
-                stringResource(R.string.diagnostics_storage_error, it),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("diagnostics_storage_error"),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onCopy, modifier = Modifier.testTag("copy_logs")) { Text(stringResource(R.string.diagnostics_copy)) }
-            OutlinedButton(onClick = onClear, modifier = Modifier.testTag("clear_logs")) { Text(stringResource(R.string.diagnostics_clear)) }
-        }
-        HorizontalDivider()
-        LogList(entries)
     }
 }
 
