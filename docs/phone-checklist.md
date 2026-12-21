@@ -47,7 +47,7 @@ Checks 3 to 8 depend on the controlled helper. Real recognition of vehicle exit 
 
 | # | Date | Build | Result | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | | | | |
+| 1 | 2026-12-21 | 0.1.0 debug, 03c52ba | passed | After uninstall and install: vibration and sound checked, "System default alarm", delay 5, intro text "waits 5 seconds", status Inactive. Runtime permissions not yet granted. |
 | 2 | | | | |
 | 3 | | | | |
 | 4 | | | | |
